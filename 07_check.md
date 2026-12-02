@@ -10,7 +10,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 테스트 대상 | 막판복습 웹앱 (`index.html`, 배포 URL: 배포 후 기재) |
+| 테스트 대상 | 막판복습 웹앱 — 배포 URL: https://an-seeun.github.io/makpan/ (저장소: https://github.com/An-Seeun/makpan) |
 | 노트북 | (기기·OS·브라우저 기재, 예: MacBook Air / macOS / Chrome) |
 | 휴대전화 | (기기·브라우저 기재, 예: iPhone / Safari) |
 | 테스트 일시 | (기재) |
