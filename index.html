@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>막판복습 — 벼락치기 분량 배분 + 설명해보기 복습 플래너</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1f2328; --sub: #6b7178; --line: #e3e1dc;
+    --accent: #2f5bd3; --accent-soft: #e8eefc; --warn: #b4540a; --warn-soft: #fff3e6;
+    --err: #c0362c; --ok: #1f7a4d;
+    --d1: #e3f4ea; --d1i: #1f7a4d; --d2: #fff1d6; --d2i: #8a5a00; --d3: #fde4e1; --d3i: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    font-size: 16px; line-height: 1.5; }
+  #app { max-width: 640px; margin: 0 auto; padding: 12px 14px 60px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 6px 0; letter-spacing: -0.3px; }
+  h1 small { font-size: 12px; color: var(--sub); font-weight: 500; margin-left: 4px; }
+  nav { display: flex; gap: 6px; }
+  .tab { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px;
+    padding: 8px 14px; min-height: 40px; font-size: 15px; cursor: pointer; }
+  .tab.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button { font: inherit; }
+  .btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px;
+    padding: 10px 14px; min-height: 44px; cursor: pointer; font-size: 15px; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .btn.danger { color: var(--err); }
+  .btn.small { min-height: 36px; padding: 6px 10px; font-size: 14px; }
+  .btn.block { width: 100%; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 12px 0; }
+  .date { color: var(--sub); margin: 8px 0 0; }
+  .banner { border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+  .banner.info { background: var(--accent-soft); }
+  .banner.warn { background: var(--warn-soft); color: var(--warn); }
+  .banner.test { background: #eee; color: #444; font-size: 13px; }
+  .banner button { background: none; border: none; cursor: pointer; font-size: 16px; color: inherit; min-width: 32px; }
+  .exam-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .exam-name { font-weight: 700; font-size: 18px; word-break: break-all; }
+  .dday { font-weight: 700; color: var(--accent); }
+  .progress { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--sub); margin-top: 4px; }
+  .bar { flex: 1; height: 8px; background: #ecebe7; border-radius: 99px; overflow: hidden; min-width: 80px; }
+  .bar > i { display: block; height: 100%; background: var(--accent); }
+  .sec { font-size: 13px; color: var(--sub); margin: 12px 0 4px; font-weight: 600; }
+  ul.items { list-style: none; padding: 0; margin: 0; }
+  ul.items li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #f0efeb; flex-wrap: wrap; }
+  ul.items li:first-child { border-top: none; }
+  .check { width: 40px; height: 40px; min-width: 40px; border-radius: 10px; border: 2px solid #c9c6bf; background: #fff;
+    cursor: pointer; font-size: 20px; line-height: 1; color: #fff; }
+  .check.on { background: var(--ok); border-color: var(--ok); }
+  .uname { flex: 1; min-width: 120px; word-break: break-all; }
+  .uname.done { color: var(--sub); text-decoration: line-through; }
+  .badge { font-size: 12px; border-radius: 6px; padding: 2px 7px; font-weight: 700; white-space: nowrap; }
+  .b1 { background: var(--d1); color: var(--d1i); } .b2 { background: var(--d2); color: var(--d2i); } .b3 { background: var(--d3); color: var(--d3i); }
+  .tag { font-size: 12px; color: var(--warn); }
+  .score { font-size: 12px; color: var(--sub); }
+  .empty { text-align: center; color: var(--sub); }
+  .empty p { margin: 6px 0; }
+  label.f { display: block; font-weight: 600; margin: 14px 0 6px; }
+  .hint { font-size: 13px; color: var(--sub); font-weight: 400; }
+  input[type=text], input[type=date], textarea, select { width: 100%; font: inherit; padding: 10px; border: 1px solid #cfccc5; border-radius: 10px; background: #fff; min-height: 44px; }
+  textarea { min-height: 140px; resize: vertical; }
+  .err { color: var(--err); font-size: 14px; margin: 8px 0; }
+  .seg { display: inline-flex; border: 1px solid #cfccc5; border-radius: 10px; overflow: hidden; }
+  .seg button { border: none; background: #fff; padding: 6px 12px; min-height: 38px; min-width: 46px; cursor: pointer; font-size: 14px; border-left: 1px solid #e5e2dc; }
+  .seg button:first-child { border-left: none; }
+  .seg button.on { background: var(--ink); color: #fff; font-weight: 700; }
+  .line { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid #f0efeb; flex-wrap: wrap; }
+  .line:first-child { border-top: none; }
+  .line .nm { flex: 1; min-width: 120px; word-break: break-all; }
+  .day { margin-top: 10px; }
+  .day-h { font-size: 14px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+  .day-h .av { font-weight: 500; color: var(--sub); font-size: 13px; }
+  .day ul { list-style: none; padding: 0 0 0 4px; margin: 4px 0; }
+  .day li { display: flex; gap: 8px; align-items: center; padding: 3px 0; flex-wrap: wrap; }
+  .day li select { width: auto; min-height: 34px; padding: 2px 6px; font-size: 14px; }
+  .none { color: var(--sub); font-size: 14px; }
+  .modal { position: fixed; inset: 0; background: rgba(20,20,20,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+  .modal.hidden { display: none; }
+  .modal-box { background: #fff; width: 100%; max-width: 640px; border-radius: 16px 16px 0 0; padding: 18px 16px 24px; max-height: 90vh; overflow: auto; }
+  @media (min-width: 700px) { .modal { align-items: center; } .modal-box { border-radius: 16px; } }
+  .modal-box h2 { font-size: 18px; margin: 0 0 6px; word-break: break-all; }
+  .result { background: #f7f7f5; border-radius: 10px; padding: 12px; margin-top: 12px; }
+  .pct { font-size: 28px; font-weight: 800; }
+  .kw { display: inline-block; margin: 3px 4px 3px 0; padding: 3px 8px; border-radius: 8px; font-size: 14px; }
+  .kw.hit { background: var(--d1); color: var(--d1i); } .kw.miss { background: var(--d3); color: var(--d3i); }
+  .foot { margin-top: 24px; font-size: 12px; color: var(--sub); text-align: center; }
+  .pass { font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+  .load { font-size: 13px; color: var(--sub); font-weight: 500; margin-left: auto; white-space: nowrap; }
+  .load b { color: var(--ink); }
+  .dots { letter-spacing: 1px; color: var(--accent); }
+  .dots.over { color: var(--warn); }
+  .subtabs { display: flex; gap: 6px; margin: 12px 0 0; }
+  .grp { margin: 6px 0 2px; padding-left: 8px; border-left: 3px solid var(--accent-soft); }
+  .grp-h { font-size: 13px; font-weight: 700; }
+  .grp ul { margin: 2px 0; }
+  .mark { font-size: 13px; color: var(--err); font-weight: 700; }
+  .mark.rv { color: var(--warn); font-weight: 600; }
+  .avrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>막판복습<small>벼락치기 분량 배분 + 설명해보기</small></h1>
+    <nav>
+      <button class="tab" id="tab-today" data-act="tab" data-v="today">오늘</button>
+      <button class="tab" id="tab-list" data-act="tab" data-v="list">시험 목록</button>
+    </nav>
+  </header>
+  <div id="banners"></div>
+  <main id="view"></main>
+  <p class="foot">기록은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 기록도 사라져요.</p>
+</div>
+<div id="modal" class="modal hidden"><div class="modal-box" id="modal-box" role="dialog" aria-modal="true"></div></div>
+
+<script>
+/* =========================================================
+   막판복습 MVP — 06_design.md 기준 구현
+   요구사항: REQ-01~12, 14~17, 19, 20 (보류: REQ-13, REQ-18)
+   ========================================================= */
+
+const KEY = 'makpan-v1';
+const DIFF_LABEL = { 1: '하', 2: '중', 3: '상' };
+const AVAIL_LABEL = { 0: '불가', 1: '짧게', 2: '보통' };
+const MAX_UNITS = 30, MAX_KW = 5, MAX_NAME = 30, MAX_PASS = 3;
+
+let storageOK = true;
+let state = { exams: [], avail: {} };   // avail: 모든 과목 공통 날짜별 공부 가능 정도 (REQ-04)
+let view = 'today';          // 'today' | 'list' | 'edit'
+let listMode = 'date';       // 시험 목록: 'date'(날짜별 보기, REQ-20) | 'exam'(과목별 보기)
+let draft = null;
+let formError = '';
+let notice = null;
+let modal = null;
+
+/* ---------- 날짜 도구 (4-1) ---------- */
+const pad = n => String(n).padStart(2, '0');
+const fmt = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return fmt(d); };
+const diffDays = (a, b) => {   // b - a (일)
+  const [y1, m1, d1] = a.split('-').map(Number), [y2, m2, d2] = b.split('-').map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+};
+// 검증용: 주소 뒤에 ?today=YYYY-MM-DD 를 붙이면 그 날짜를 '오늘'로 사용 (07_check.md 날짜 의존 테스트용)
+const TEST_TODAY = (() => {
+  const p = new URLSearchParams(location.search).get('today');
+  return p && /^\d{4}-\d{2}-\d{2}$/.test(p) ? p : null;
+})();
+const today = () => TEST_TODAY || fmt(new Date());
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const md = s => { const d = parseD(s); return (d.getMonth() + 1) + '/' + pad(d.getDate()) + '(' + WD[d.getDay()] + ')'; };
+const longDate = s => { const d = parseD(s); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WD[d.getDay()] + ')'; };
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- 저장 (REQ-14) ---------- */
+function load() {
+  try {
+    localStorage.setItem('__t', '1'); localStorage.removeItem('__t');
+    const raw = localStorage.getItem(KEY);
+    if (raw) { const s = JSON.parse(raw); if (s && Array.isArray(s.exams)) state = s; }
+  } catch (e) { storageOK = false; }
+  migrate();
+  save();
+}
+// 이전 버전(과목별 공부 가능 정도, 회독 없음) 기록을 새 형식으로 변환
+function migrate() {
+  if (!state.avail) state.avail = {};
+  for (const ex of state.exams) {
+    if (ex.avail) { for (const k in ex.avail) if (state.avail[k] === undefined) state.avail[k] = ex.avail[k]; delete ex.avail; }
+    if (!ex.passes) ex.passes = 1;
+    if (!ex.reviews) ex.reviews = [];
+    for (const u of ex.units) {
+      if (!u.study) {
+        u.study = [{ n: 1, assigned: u.assigned || null, done: !!u.done, doneDate: u.doneDate || null }];
+        delete u.assigned; delete u.done; delete u.doneDate;
+      }
+      if (!u.keywords) u.keywords = [];
+    }
+  }
+}
+function save() {
+  if (!storageOK) return;
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { storageOK = false; }
+}
+
+/* ---------- 점수 ---------- */
+// 1회독 점수 = 난이도(하1·중2·상3), 2회독 이상은 처음보다 빠르게 보므로 절반
+// 소수를 피하려고 내부 계산은 2배 값(score2)을 사용한다.
+const score2 = (u, s) => s.n === 1 ? 2 * u.diff : u.diff;
+const fmtPts = x => Number.isInteger(x) ? String(x) : x.toFixed(1);
+
+/* ---------- 배분 규칙 (4-2, REQ-03·04·05·19) ---------- */
+// 배분할 날짜: 남은 날 3일 이상이면 오늘~시험 2일 전 (시험 전날 = 복습 전용), 1~2일이면 오늘~시험 전날
+function planDays(examDate, from) {
+  const remain = diffDays(from, examDate);
+  if (remain <= 0) return { days: [], reviewOnly: null, remain };
+  const last = remain >= 3 ? addDays(examDate, -2) : addDays(examDate, -1);
+  const days = [];
+  for (let d = from; diffDays(d, last) >= 0; d = addDays(d, 1)) days.push(d);
+  return { days, reviewOnly: remain >= 3 ? addDays(examDate, -1) : null, remain };
+}
+const gcap = d => (state.avail[d] !== undefined ? state.avail[d] : 2);   // 보통 2, 짧게 1, 불가 0
+
+// 순서 유지 + 고르게: 각 항목의 중간 지점(앞 항목 점수 합 + 자기 점수/2)이
+// 처음으로 누적 목표 점수(S × 누적 용량 / C) 이하가 되는 날짜에 배정. 용량 0인 날은 건너뜀.
+function distribute(scores, caps) {
+  const S = scores.reduce((a, b) => a + b, 0), C = caps.reduce((a, b) => a + b, 0);
+  if (C <= 0) return null;
+  const cum = []; let c = 0; for (const x of caps) { c += x; cum.push(c); }
+  let acc = 0; const assign = [];
+  let lastPos = -1; caps.forEach((x, j) => { if (x > 0) lastPos = j; });
+  for (const s of scores) {
+    const twoMid = 2 * acc + s; acc += s;
+    let idx = -1;
+    for (let j = 0; j < caps.length; j++) if (caps[j] > 0 && twoMid * C <= 2 * S * cum[j] + 1e-9) { idx = j; break; }
+    assign.push(idx < 0 ? lastPos : idx);
+  }
+  return { assign, S, C };
+}
+
+// 아직 하지 않은 공부 항목: 1회독 전체 → 2회독 전체 → … 순서
+function pendingItems(ex) {
+  const items = [];
+  for (let n = 1; n <= ex.passes; n++)
+    for (const u of ex.units) { const s = u.study.find(x => x.n === n); if (s && !s.done) items.push({ u, s }); }
+  return items;
+}
+
+// 모든 과목 통합 배분 (REQ-05): 하루 용량을 그날 공부할 과목들이 '필요 밀도(남은 점수 ÷ 쓸 수 있는 용량)'
+// 비율로 나눠 갖고, 과목별로 위 규칙을 적용한다. 과목이 하나면 기존 단일 과목 배분과 같다.
+// dry = true 이면 배정하지 않고 경고 정보만 계산한다.
+function planAll(dry) {
+  const t = today(), info = { heavy: [], noDays: [] }, act = [];
+  for (const ex of state.exams) {
+    const pd = planDays(ex.examDate, t);
+    if (pd.remain <= 0) continue;
+    const items = pendingItems(ex);
+    if (!items.length) continue;
+    const S = items.reduce((a, it) => a + score2(it.u, it.s), 0);
+    const C = pd.days.reduce((a, d) => a + gcap(d), 0);
+    if (C === 0) { info.noDays.push(ex); if (!dry) items.forEach(it => { it.s.assigned = null; }); continue; }
+    act.push({ ex, pd, items, S, w: S / C });
+  }
+  for (const a of act) {
+    const caps = a.pd.days.map(d => {
+      const c = gcap(d); if (!c) return 0;
+      const sumW = act.filter(b => b.pd.days.includes(d)).reduce((x, b) => x + b.w, 0);
+      return c * a.w / sumW;
+    });
+    const Ceff = caps.reduce((x, y) => x + y, 0);
+    if (a.S / 2 > 2 * Ceff + 1e-9) info.heavy.push(a.ex);   // 하루 평균 부담 > 2점(보통 기준)
+    if (dry) continue;
+    const r = distribute(a.items.map(it => score2(it.u, it.s)), caps);
+    a.items.forEach((it, i) => { it.s.assigned = a.pd.days[r.assign[i]]; });
+  }
+  if (!dry) for (const ex of state.exams) for (const u of ex.units) rebuildReviews(ex, u);
+  return info;
+}
+function planNotice(info, okText) {
+  if (info.noDays.length) return { text: `${info.noDays.map(e => e.name).join(', ')}: 공부할 수 있는 날이 없어요. 시험 목록에서 공부 가능 정도를 바꿔 주세요.`, type: 'warn' };
+  if (info.heavy.length) return { text: `${okText} ${info.heavy.map(e => e.name).join(', ')}의 하루 분량이 많아요. 공부 가능 정도를 조정하거나 우선순위를 정해 보세요.`, type: 'warn' };
+  return { text: okText, type: 'info' };
+}
+
+// 앱을 열 때 지난 날짜의 미완료 공부 항목이 있으면 자동 재배분 (REQ-08)
+function autoRebalance() {
+  const t = today(); let moved = 0;
+  for (const ex of state.exams) {
+    if (diffDays(t, ex.examDate) <= 0) continue;
+    for (const u of ex.units) for (const s of u.study) if (!s.done && s.assigned && diffDays(s.assigned, t) > 0) moved++;
+  }
+  if (moved > 0) {
+    const info = planAll(); save();
+    notice = planNotice(info, `밀린 공부 ${moved}개를 남은 날짜에 다시 나눴어요.`);
+  }
+}
+
+/* ---------- 복습 규칙 (4-4, REQ-10·19) ---------- */
+// 에빙하우스 망각곡선: 가장 최근에 공부(회독)한 날 d 기준 d+1, d+3, 그리고 시험 전날 총복습.
+// 다음 회독을 하면 기억이 새로 강화되므로, 이전 회독의 남은 복습은 새 회독 기준 일정으로 바뀐다.
+// 이미 한 복습은 그대로 두고, 같은 단원의 다음 회독이 잡힌 날에는 복습을 따로 만들지 않는다.
+function rebuildReviews(ex, u) {
+  const doneS = u.study.filter(s => s.done && s.doneDate);
+  const keep = ex.reviews.filter(r => r.unitId === u.id && r.done);
+  ex.reviews = ex.reviews.filter(r => r.unitId !== u.id || (r.done && doneS.length));
+  if (!doneS.length) return;
+  const d = doneS.map(s => s.doneDate).sort().pop();
+  const studyDays = u.study.filter(s => !s.done && s.assigned).map(s => s.assigned);
+  const dates = [];
+  for (const c of [addDays(d, 1), addDays(d, 3), addDays(ex.examDate, -1)]) {
+    if (diffDays(d, c) > 0 && diffDays(c, ex.examDate) > 0 && !dates.includes(c)
+        && !studyDays.includes(c) && !keep.some(r => r.date === c)) dates.push(c);
+  }
+  dates.sort().forEach(c => ex.reviews.push({ id: uid(), unitId: u.id, date: c, done: false }));
+}
+
+/* ---------- 설명해보기 판정 (4-5, REQ-11·12) ---------- */
+const norm = s => s.replace(/\s+/g, '').toLowerCase();
+function parseKeywords(s) {
+  const uniq = [...new Set(s.split(/[,，、]/).map(x => x.trim()).filter(Boolean))];
+  return { list: uniq.slice(0, MAX_KW), over: uniq.length > MAX_KW };
+}
+function judge(keywords, text) {
+  const n = norm(text), hit = [], miss = [];
+  for (const k of keywords) (n.includes(norm(k)) ? hit : miss).push(k);
+  return { hit, miss, pct: Math.round(hit.length / keywords.length * 100) };
+}
+const judgeMsg = p => p >= 80 ? '잘 설명했어요' : p >= 50 ? '조금만 더 보완해 봐요' : '빠진 부분을 다시 확인해 보세요';
+
+/* ---------- 공통 ---------- */
+const findExam = id => state.exams.find(e => e.id === id);
+const allStudy = ex => ex.units.flatMap(u => u.study);
+const progress = ex => { const a = allStudy(ex); return { done: a.filter(s => s.done).length, total: a.length }; };
+const diffBadge = d => `<span class="badge b${d}">${DIFF_LABEL[d]}</span>`;
+const passTag = (ex, s) => ex.passes > 1 ? `<span class="pass">${s.n}회독</span>` : '';
+const sortedExams = () => [...state.exams].sort((a, b) => a.examDate < b.examDate ? -1 : a.examDate > b.examDate ? 1 : 0);
+const activeExams = () => sortedExams().filter(e => diffDays(today(), e.examDate) > 0);
+const progressHTML = ex => {
+  const p = progress(ex), pct = p.total ? Math.round(p.done / p.total * 100) : 0;
+  const label = ex.passes > 1 ? `${ex.passes}회독 중 ${p.done}/${p.total} 완료` : `${p.done}/${p.total} 완료`;
+  return `<div class="progress"><span>${label}</span><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+};
+const itemsOn = (ex, d) => {
+  const out = [];
+  for (let n = 1; n <= ex.passes; n++) for (const u of ex.units) { const s = u.study.find(x => x.n === n); if (s && s.assigned === d) out.push({ u, s }); }
+  return out;
+};
+const dayLoad = d => {   // 그날 전체 과목의 공부 부담(점)
+  let x = 0; for (const ex of state.exams) for (const it of itemsOn(ex, d)) x += score2(it.u, it.s) / 2; return x;
+};
+const loadHTML = d => {
+  const x = dayLoad(d), cap = gcap(d), over = x > 2 * cap + 1e-9;
+  const n = Math.min(10, Math.round(x));
+  return `<span class="load">부담 <b>${fmtPts(x)}점</b> <span class="dots ${over ? 'over' : ''}">${'●'.repeat(n)}</span></span>`;
+};
+const availSeg = d => `<span class="seg">${[0, 1, 2].map(v => `<button data-act="g-avail" data-day="${d}" data-v="${v}" class="${gcap(d) === v ? 'on' : ''}">${AVAIL_LABEL[v]}</button>`).join('')}</span>`;
+
+/* ---------- 화면 그리기 ---------- */
+function render() {
+  document.getElementById('tab-today').classList.toggle('on', view === 'today');
+  document.getElementById('tab-list').classList.toggle('on', view === 'list');
+  let b = '';
+  if (TEST_TODAY) b += `<div class="banner test"><span>테스트 날짜로 실행 중: ${TEST_TODAY}</span></div>`;
+  if (!storageOK) b += `<div class="banner warn"><span>이 브라우저에서는 기록이 저장되지 않을 수 있어요.</span></div>`;
+  if (notice) b += `<div class="banner ${notice.type}"><span>${esc(notice.text)}</span><button data-act="close-notice" aria-label="닫기">✕</button></div>`;
+  document.getElementById('banners').innerHTML = b;
+  document.getElementById('view').innerHTML = view === 'today' ? renderToday() : view === 'list' ? renderList() : renderEdit();
+  renderModal();
+}
+
+/* S1. 오늘 화면 (REQ-06, 07, 10, 17, 19) */
+function renderToday() {
+  const t = today(), exams = activeExams();
+  let h = `<p class="date">${longDate(t)}${exams.length ? ` · 오늘 전체 ${loadHTML(t)}` : ''}</p>`;
+  if (!exams.length) {
+    return h + `<div class="card empty">
+      <p><b>시험을 추가하면 남은 날짜에 맞춰 공부 계획을 짜 드려요.</b></p>
+      <p>① 과목·시험일·단원 입력 → ② 난이도·회독 수와 공부 가능한 날 선택 → ③ 계획 만들기</p>
+      <p><button class="btn primary" data-act="new">+ 시험 추가</button></p></div>`;
+  }
+  for (const ex of exams) {
+    const study = itemsOn(ex, t);
+    // 같은 단원은 하나만: 오늘 복습이 있으면 오늘 것, 없으면 가장 최근의 밀린 복습
+    const revs = [];
+    for (const u of ex.units) {
+      const mine = ex.reviews.filter(r => r.unitId === u.id);
+      const todayR = mine.find(r => r.date === t);
+      const late = mine.filter(r => diffDays(r.date, t) > 0 && !r.done).sort((a, b) => a.date < b.date ? 1 : -1)[0];
+      if (todayR) revs.push(todayR); else if (late) revs.push(late);
+    }
+    revs.sort((a, b) => a.date < b.date ? -1 : 1);
+    h += `<section class="card">
+      <div class="exam-head"><span class="exam-name">${esc(ex.name)}</span><span class="dday">D-${diffDays(t, ex.examDate)}</span></div>
+      ${progressHTML(ex)}`;
+    if (!study.length && !revs.length) h += `<p class="none" style="margin-top:10px">오늘 할 일이 없어요.</p>`;
+    if (study.length) {
+      h += `<div class="sec">오늘 공부</div><ul class="items">`;
+      for (const { u, s } of study) {
+        h += `<li><button class="check ${s.done ? 'on' : ''}" data-act="study" data-e="${ex.id}" data-u="${u.id}" data-n="${s.n}" aria-label="공부 완료 체크">${s.done ? '✓' : ''}</button>
+          <span class="uname ${s.done ? 'done' : ''}">${esc(u.name)}</span>${passTag(ex, s)}${diffBadge(u.diff)}</li>`;
+      }
+      h += `</ul>`;
+    }
+    if (revs.length) {
+      h += `<div class="sec">오늘 복습</div><ul class="items">`;
+      for (const r of revs) {
+        const u = ex.units.find(x => x.id === r.unitId);
+        const late = diffDays(r.date, t) > 0;
+        h += `<li><button class="check ${r.done ? 'on' : ''}" data-act="review" data-e="${ex.id}" data-r="${r.id}" aria-label="복습 완료 체크">${r.done ? '✓' : ''}</button>
+          <span class="uname ${r.done ? 'done' : ''}">${esc(u.name)} ${late ? `<span class="tag">(밀린 복습 · ${md(r.date)})</span>` : ''}
+          ${u.lastScore != null ? `<span class="score">· 최근 설명 ${u.lastScore}%</span>` : ''}</span>
+          <button class="btn small" data-act="explain" data-e="${ex.id}" data-u="${u.id}">설명해보기</button></li>`;
+      }
+      h += `</ul>`;
+    }
+    h += `</section>`;
+  }
+  return h + `<button class="btn block" data-act="new">+ 시험 추가</button>`;
+}
+
+/* S3. 시험 목록 (REQ-04, 05, 08, 09, 16, 17, 20) */
+function renderList() {
+  if (!state.exams.length) return `<div class="card empty"><p>등록된 시험이 없어요.</p><p><button class="btn primary" data-act="new">+ 시험 추가</button></p></div>`;
+  let h = `<div class="subtabs">
+    <button class="tab ${listMode === 'date' ? 'on' : ''}" data-act="mode" data-v="date">날짜별 보기</button>
+    <button class="tab ${listMode === 'exam' ? 'on' : ''}" data-act="mode" data-v="exam">과목별 보기</button></div>`;
+  h += listMode === 'date' ? renderByDate() : renderByExam();
+  return h + `<button class="btn block" data-act="new">+ 시험 추가</button>`;
+}
+
+// 날짜별 보기 (REQ-20) + 모든 과목 공통 공부 가능 정도 설정 (REQ-04)
+function renderByDate() {
+  const t = today(), exams = activeExams();
+  if (!exams.length) return `<div class="card empty"><p>앞으로 남은 시험이 없어요.</p></div>`;
+  const lastExam = exams[exams.length - 1].examDate;
+  let h = `<section class="card"><div class="hint">공부 가능 정도는 <b>모든 과목 공통</b>이에요. 날짜마다 한 번만 정하면 과목들이 그날 시간을 나눠 써요.
+    어려운 단원이 있는 날은 단원 수가 줄어들어요.</div>`;
+  const dry = planAll(true);
+  for (const ex of dry.noDays) h += `<div class="banner warn"><span>${esc(ex.name)}: 공부할 수 있는 날이 없어요.</span></div>`;
+  const heavy = dry.heavy;
+  if (heavy.length) h += `<div class="banner warn"><span>${heavy.map(e => esc(e.name)).join(', ')}의 하루 분량이 많아요. 공부 가능 정도를 조정하거나 우선순위를 정해 보세요.</span></div>`;
+  for (let d = t; diffDays(d, lastExam) >= 0; d = addDays(d, 1)) {
+    const examToday = exams.filter(e => e.examDate === d);
+    const needs = exams.some(e => planDays(e.examDate, t).days.includes(d));   // 어떤 과목이든 공부를 배정할 수 있는 날
+    h += `<div class="day"><div class="day-h">${md(d)}${d === t ? ' · 오늘' : ''}${needs ? loadHTML(d) : ''}</div>`;
+    if (needs) h += `<div class="avrow">${availSeg(d)}</div>`;
+    for (const e of examToday) h += `<div class="mark">📝 ${esc(e.name)} 시험</div>`;
+    let any = false;
+    for (const ex of exams) {
+      if (diffDays(d, ex.examDate) <= 0) continue;
+      const its = itemsOn(ex, d);
+      const rv = ex.reviews.filter(r => r.date === d);
+      const pd = planDays(ex.examDate, t);
+      const isRO = pd.reviewOnly === d;
+      if (!its.length && !rv.length && !isRO) continue;
+      any = true;
+      h += `<div class="grp"><div class="grp-h">${esc(ex.name)} ${isRO ? '<span class="mark rv">· 시험 전날 복습</span>' : ''}</div><ul>`;
+      for (const { u, s } of its) h += `<li><span>${s.done ? '✔' : '☐'}</span><span class="${s.done ? 'uname done' : 'uname'}">${esc(u.name)}</span>${passTag(ex, s)}${diffBadge(u.diff)}</li>`;
+      if (rv.length) h += `<li><span class="hint">복습: ${rv.map(r => esc((ex.units.find(u => u.id === r.unitId) || {}).name || '')).join(', ')}</span></li>`;
+      h += `</ul></div>`;
+    }
+    if (!any && !examToday.length) h += `<div class="none">배정 없음</div>`;
+    h += `</div>`;
+  }
+  return h + `</section>`;
+}
+
+// 과목별 보기 (REQ-05, 08, 09, 16, 17)
+function renderByExam() {
+  const t = today(), heavy = planAll(true).heavy;
+  let h = '';
+  for (const ex of sortedExams()) {
+    const remain = diffDays(t, ex.examDate);
+    h += `<section class="card"><div class="exam-head"><span class="exam-name">${esc(ex.name)}</span>
+      <span class="dday">${remain > 0 ? 'D-' + remain : '시험 종료'}</span></div>
+      <div class="hint">시험일 ${md(ex.examDate)} · ${ex.passes}회독</div>${progressHTML(ex)}
+      <div class="row" style="margin-top:10px">
+        ${remain > 0 ? `<button class="btn small" data-act="edit" data-e="${ex.id}">수정</button>
+        <button class="btn small" data-act="replan" data-e="${ex.id}">다시 나누기</button>` : ''}
+        <button class="btn small danger" data-act="del" data-e="${ex.id}">삭제</button></div>`;
+    if (remain > 0) {
+      if (heavy.includes(ex)) h += `<div class="banner warn" style="margin-top:10px"><span>하루 분량이 많아요. 공부 가능 정도를 조정하거나 우선순위를 정해 보세요.</span></div>`;
+      const pd = planDays(ex.examDate, t);
+      let start = t;
+      for (const s of allStudy(ex)) if (s.assigned && diffDays(s.assigned, start) > 0) start = s.assigned;
+      const end = pd.days.length ? pd.days[pd.days.length - 1] : t;
+      for (let d = start; diffDays(d, end) >= 0; d = addDays(d, 1)) {
+        const its = itemsOn(ex, d), past = diffDays(d, t) > 0;
+        if (past && !its.length) continue;
+        h += `<div class="day"><div class="day-h">${md(d)}${d === t ? ' · 오늘' : ''}<span class="av">${past ? '지난 날' : AVAIL_LABEL[gcap(d)]}</span></div>`;
+        h += its.length ? `<ul>${its.map(it => unitLine(ex, it.u, it.s)).join('')}</ul>` : `<div class="none">배정된 단원 없음</div>`;
+        h += `</div>`;
+      }
+      if (pd.reviewOnly) h += `<div class="day"><div class="day-h">${md(pd.reviewOnly)}<span class="av">시험 전날 · 복습 전용</span></div></div>`;
+      const un = [];
+      for (const u of ex.units) for (const s of u.study) if (!s.assigned && !s.done) un.push({ u, s });
+      if (un.length) h += `<div class="day"><div class="day-h">배정되지 않은 공부</div><ul>${un.map(it => unitLine(ex, it.u, it.s)).join('')}</ul></div>`;
+    }
+    h += `</section>`;
+  }
+  return h;
+}
+function unitLine(ex, u, s) {
+  const opts = [1, 2, 3].map(d => `<option value="${d}" ${u.diff === d ? 'selected' : ''}>${DIFF_LABEL[d]}</option>`).join('');
+  return `<li><span>${s.done ? '✔' : '☐'}</span><span class="${s.done ? 'uname done' : 'uname'}">${esc(u.name)}</span>${passTag(ex, s)}
+    <select data-act="diff" data-e="${ex.id}" data-u="${u.id}" aria-label="난이도">${opts}</select>
+    ${u.lastScore != null ? `<span class="score">설명 ${u.lastScore}%</span>` : ''}</li>`;
+}
+
+/* S2. 시험 등록·수정 (REQ-01, 02, 03, 04, 05, 16, 19) */
+const minPasses = units => Math.max(1, ...units.map(u => Math.max(0, ...u.study.filter(s => s.done).map(s => s.n))));
+function startEdit(examId) {
+  const ex = examId ? findExam(examId) : null;
+  draft = ex
+    ? { id: ex.id, name: ex.name, examDate: ex.examDate, unitsText: ex.units.map(u => u.name).join('\n'),
+        units: ex.units.map(u => ({ ...u, study: u.study.map(s => ({ ...s })) })), passes: ex.passes, avail: { ...state.avail } }
+    : { id: null, name: '', examDate: '', unitsText: '', units: [], passes: 1, avail: { ...state.avail } };
+  formError = ''; notice = null; view = 'edit'; render();
+}
+function renderEdit() {
+  const t = today(), d = draft;
+  let h = `<section class="card"><h2 style="margin:0 0 4px;font-size:18px">${d.id ? '시험 수정' : '시험 추가'}</h2>`;
+  if (formError) h += `<div class="err" role="alert">${esc(formError)}</div>`;
+  h += `<label class="f" for="f-name">과목명</label>
+    <input type="text" id="f-name" data-f="name" maxlength="${MAX_NAME}" value="${esc(d.name)}" placeholder="예: 재무관리">
+    <label class="f" for="f-date">시험일</label>
+    <input type="date" id="f-date" data-f="examDate" min="${addDays(t, 1)}" value="${esc(d.examDate)}">
+    <label class="f" for="f-units">단원 <span class="hint">한 줄에 하나씩 붙여 넣으세요 (최대 ${MAX_UNITS}개)</span></label>
+    <textarea id="f-units" data-f="unitsText" placeholder="1장 화폐의 시간가치&#10;2장 채권&#10;3장 자본예산">${esc(d.unitsText)}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" data-act="load-units">단원 불러오기</button></div>`;
+  if (d.units.length) {
+    h += `<label class="f">단원별 난이도 <span class="hint">모르겠으면 그대로 두세요 (기본: 중). 어려운 단원일수록 시간을 더 배정해요</span></label>`;
+    d.units.forEach((u, i) => {
+      h += `<div class="line"><span class="nm">${esc(u.name)}</span><span class="seg">
+        ${[1, 2, 3].map(v => `<button data-act="d-diff" data-i="${i}" data-v="${v}" class="${u.diff === v ? 'on' : ''}">${DIFF_LABEL[v]}</button>`).join('')}
+        </span></div>`;
+    });
+  }
+  const mp = minPasses(d.units);
+  h += `<label class="f">회독 수 <span class="hint">시험 범위를 몇 번 볼지 골라요. 2회독부터는 처음의 절반 분량으로 계산해요</span></label>
+    <span class="seg">${[1, 2, 3].map(v => `<button data-act="d-pass" data-v="${v}" class="${d.passes === v ? 'on' : ''}" ${v < mp ? 'disabled title="이미 완료한 회독보다 줄일 수 없어요"' : ''}>${v}회독</button>`).join('')}</span>`;
+  if (d.examDate && diffDays(t, d.examDate) > 0) {
+    const pd = planDays(d.examDate, t);
+    h += `<label class="f">날짜별 공부 가능 정도 <span class="hint">모든 과목 공통이에요. 팀플·알바·과제 마감이 있는 날을 바꿔 주세요</span></label>`;
+    for (const day of pd.days) {
+      const c = d.avail[day] !== undefined ? d.avail[day] : 2;
+      h += `<div class="line"><span class="nm">${md(day)}${day === t ? ' · 오늘' : ''}</span><span class="seg">
+        ${[0, 1, 2].map(v => `<button data-act="d-avail" data-day="${day}" data-v="${v}" class="${c === v ? 'on' : ''}">${AVAIL_LABEL[v]}</button>`).join('')}
+        </span></div>`;
+    }
+    if (pd.reviewOnly) h += `<div class="line"><span class="nm">${md(pd.reviewOnly)}</span><span class="hint">시험 전날 · 복습 전용</span></div>`;
+  }
+  h += `<div class="row" style="margin-top:18px">
+    <button class="btn primary" data-act="save-plan">${d.id ? '저장하고 다시 나누기' : '계획 만들기'}</button>
+    <button class="btn" data-act="cancel">취소</button></div></section>`;
+  return h;
+}
+function loadUnits(silent) {
+  const lines = draft.unitsText.split('\n').map(s => s.trim()).filter(Boolean);
+  const over = lines.length > MAX_UNITS;
+  const names = lines.slice(0, MAX_UNITS);
+  const pool = [...draft.units];
+  draft.units = names.map(n => {
+    const i = pool.findIndex(u => u.name === n);
+    if (i >= 0) return pool.splice(i, 1)[0];
+    return { id: uid(), name: n, diff: 2, keywords: [], lastScore: null, study: [] };
+  });
+  if (over) { draft.unitsText = names.join('\n'); formError = `단원은 ${MAX_UNITS}개까지 입력할 수 있어요. 앞의 ${MAX_UNITS}개만 불러왔어요.`; }
+  else if (!silent) formError = '';
+}
+function savePlan() {
+  const t = today(), d = draft;
+  d.name = d.name.trim();
+  if (!d.name) { formError = '과목명을 입력해 주세요.'; return render(); }
+  if (!d.examDate || diffDays(t, d.examDate) <= 0) { formError = '시험일은 내일 이후 날짜로 골라 주세요.'; return render(); }
+  loadUnits(true);
+  if (!d.units.length) { formError = '단원을 한 줄에 하나씩 1개 이상 입력해 주세요.'; return render(); }
+  // 회독 수에 맞게 단원별 공부 항목 맞추기 (REQ-19)
+  for (const u of d.units) {
+    u.study = u.study.filter(s => s.n <= d.passes || s.done);
+    for (let n = 1; n <= d.passes; n++) if (!u.study.some(s => s.n === n)) u.study.push({ n, assigned: null, done: false, doneDate: null });
+    u.study.sort((a, b) => a.n - b.n);
+  }
+  const pd = planDays(d.examDate, t);
+  const hasPending = d.units.some(u => u.study.some(s => !s.done));
+  if (hasPending && pd.days.every(day => (d.avail[day] !== undefined ? d.avail[day] : 2) === 0)) {
+    formError = '공부할 수 있는 날을 하루 이상 선택해 주세요.'; return render();
+  }
+  let ex = d.id ? findExam(d.id) : null;
+  if (!ex) { ex = { id: uid(), reviews: [] }; state.exams.push(ex); }
+  ex.name = d.name; ex.examDate = d.examDate; ex.passes = d.passes; ex.units = d.units;
+  const ids = new Set(ex.units.map(u => u.id));
+  ex.reviews = ex.reviews.filter(r => ids.has(r.unitId) && diffDays(r.date, ex.examDate) > 0);
+  state.avail = d.avail;
+  const info = planAll();
+  save();
+  const isEdit = !!d.id;
+  draft = null; formError = ''; view = 'today';
+  notice = planNotice(info, isEdit ? '수정한 내용으로 계획을 다시 나눴어요.' : '계획을 만들었어요. 시험 목록에서 날짜별 계획을 볼 수 있어요.');
+  render();
+}
+
+/* ---------- 팝업 (P1 키워드, P2 설명해보기, 삭제 확인) ---------- */
+function renderModal() {
+  const m = document.getElementById('modal'), box = document.getElementById('modal-box');
+  if (!modal) { m.classList.add('hidden'); box.innerHTML = ''; return; }
+  m.classList.remove('hidden');
+  if (modal.type === 'confirm') {
+    box.innerHTML = `<h2>${esc(modal.title)}</h2><p>${esc(modal.text)}</p>
+      <div class="row"><button class="btn danger" data-act="confirm-yes">삭제</button><button class="btn" data-act="close-modal">취소</button></div>`;
+    return;
+  }
+  const ex = findExam(modal.e), u = ex && ex.units.find(x => x.id === modal.u);
+  if (!u) { modal = null; return renderModal(); }
+  if (modal.type === 'kw') {
+    box.innerHTML = `<h2>${esc(u.name)} 공부 완료!</h2>
+      <p class="hint">방금 공부한 단원의 핵심 키워드를 적어 두면, 복습할 때 설명해보기로 확인할 수 있어요. (쉼표로 구분, 최대 ${MAX_KW}개)</p>
+      <input type="text" id="kw-input" value="${esc(u.keywords.join(', '))}" placeholder="예: 현재가치, 할인율, 복리">
+      <div class="row" style="margin-top:12px"><button class="btn primary" data-act="kw-save">저장</button><button class="btn" data-act="close-modal">건너뛰기</button></div>`;
+    return;
+  }
+  let h = `<h2>${esc(u.name)}</h2>`;
+  if (!u.keywords.length) {
+    h += `<div class="err">키워드를 먼저 입력해 주세요.</div>
+      <input type="text" id="kw-input" placeholder="예: 현재가치, 할인율, 복리, 연금">
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="kw-save-ex">키워드 저장</button></div>`;
+  } else {
+    h += `<p class="hint">키워드를 보지 말고, 이 단원을 내 말로 설명해 보세요.</p>
+      ${modal.err ? `<div class="err">${esc(modal.err)}</div>` : ''}
+      <textarea id="ex-input" placeholder="공부한 내용을 떠올려서 적어 보세요.">${esc(modal.text || '')}</textarea>`;
+    if (modal.result) {
+      const r = modal.result;
+      h += `<div class="result" aria-live="polite"><div class="pct">이해도 ${r.pct}%</div>
+        <div class="hint">${u.keywords.length}개 중 ${r.hit.length}개 포함 · ${judgeMsg(r.pct)}</div>
+        <div style="margin-top:8px">${r.hit.map(k => `<span class="kw hit">✔ ${esc(k)}</span>`).join('')}${r.miss.map(k => `<span class="kw miss">✘ ${esc(k)}</span>`).join('')}</div>
+        ${r.miss.length ? `<p class="hint" style="margin-bottom:0">빠진 키워드를 교재에서 다시 확인해 보세요.</p>` : ''}</div>`;
+    }
+  }
+  h += `<div class="row" style="margin-top:12px">${u.keywords.length ? `<button class="btn primary" data-act="ex-check">확인</button>` : ''}<button class="btn" data-act="close-modal">닫기</button></div>`;
+  box.innerHTML = h;
+}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) { if (e.target.id === 'modal') { modal = null; render(); } return; }
+  if (el.disabled) return;
+  const a = el.dataset.act, ex = el.dataset.e ? findExam(el.dataset.e) : null;
+  switch (a) {
+    case 'tab': view = el.dataset.v; draft = null; notice = null; break;
+    case 'mode': listMode = el.dataset.v; break;
+    case 'close-notice': notice = null; break;
+    case 'new': startEdit(null); return;
+    case 'edit': startEdit(ex.id); return;
+    case 'cancel': draft = null; formError = ''; view = 'today'; break;
+    case 'load-units': loadUnits(false); break;
+    case 'd-diff': draft.units[+el.dataset.i].diff = +el.dataset.v; break;
+    case 'd-pass': draft.passes = +el.dataset.v; break;
+    case 'd-avail': draft.avail[el.dataset.day] = +el.dataset.v; break;
+    case 'g-avail': {                                  // REQ-04: 모든 과목 공통, 바꾸면 전체 재배분
+      state.avail[el.dataset.day] = +el.dataset.v;
+      const info = planAll(); save();
+      notice = planNotice(info, `${md(el.dataset.day)}을(를) "${AVAIL_LABEL[+el.dataset.v]}"(으)로 바꾸고 모든 과목을 다시 나눴어요.`);
+      break;
+    }
+    case 'save-plan': savePlan(); return;
+    case 'study': {                                    // REQ-07, 10, 11, 19
+      const u = ex.units.find(x => x.id === el.dataset.u), s = u.study.find(x => x.n === +el.dataset.n);
+      if (!s.done) {
+        s.done = true; s.doneDate = today(); rebuildReviews(ex, u);
+        if (s.n === 1 || !u.keywords.length) modal = { type: 'kw', e: ex.id, u: u.id };
+      } else {
+        s.done = false; s.doneDate = null;
+        if (s.assigned && diffDays(s.assigned, today()) > 0) planAll(); else rebuildReviews(ex, u);
+      }
+      save(); break;
+    }
+    case 'review': { const r = ex.reviews.find(x => x.id === el.dataset.r); r.done = !r.done; save(); break; }
+    case 'explain': modal = { type: 'ex', e: ex.id, u: el.dataset.u, text: '', result: null }; break;
+    case 'kw-save': case 'kw-save-ex': {               // REQ-11
+      const u = findExam(modal.e).units.find(x => x.id === modal.u);
+      const { list, over } = parseKeywords(document.getElementById('kw-input').value);
+      u.keywords = list; save();
+      if (over) notice = { text: `키워드는 ${MAX_KW}개까지 저장돼요. 앞의 ${MAX_KW}개만 저장했어요.`, type: 'warn' };
+      if (a === 'kw-save') modal = null;
+      break;
+    }
+    case 'ex-check': {                                 // REQ-12
+      const u = findExam(modal.e).units.find(x => x.id === modal.u);
+      const text = document.getElementById('ex-input').value;
+      modal.text = text;
+      if (!text.trim()) { modal.err = '설명을 입력해 주세요.'; modal.result = null; break; }
+      modal.err = ''; modal.result = judge(u.keywords, text); u.lastScore = modal.result.pct; save(); break;
+    }
+    case 'close-modal': modal = null; break;
+    case 'replan': {                                   // REQ-08
+      const info = planAll(); save();
+      notice = planNotice(info, '남은 공부를 모든 과목에 맞춰 다시 나눴어요.');
+      break;
+    }
+    case 'del': modal = { type: 'confirm', e: ex.id, title: '시험 삭제', text: `${ex.name} 시험과 계획을 모두 지울까요?` }; break;
+    case 'confirm-yes': {
+      state.exams = state.exams.filter(x => x.id !== modal.e); modal = null;
+      planAll(); save(); notice = { text: '시험을 삭제하고 남은 과목을 다시 나눴어요.', type: 'info' }; break;
+    }
+  }
+  render();
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.act === 'diff') {                    // REQ-09
+    const ex = findExam(el.dataset.e), u = ex.units.find(x => x.id === el.dataset.u);
+    u.diff = +el.value; const info = planAll(); save();
+    notice = planNotice(info, `${u.name} 난이도를 ${DIFF_LABEL[u.diff]}(으)로 바꾸고 남은 공부를 다시 나눴어요.`);
+    render();
+  } else if (el.dataset.f === 'examDate') { draft.examDate = el.value; render(); }
+});
+document.addEventListener('input', e => {
+  const f = e.target.dataset.f;
+  if (f && draft) draft[f] = e.target.value;
+});
+
+/* ---------- 시작 ---------- */
+load();
+autoRebalance();
+render();
+</script>
+</body>
+</html>
