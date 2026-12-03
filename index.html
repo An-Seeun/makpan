@@ -5,122 +5,240 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>막판복습 — 벼락치기 분량 배분 + 설명해보기 복습 플래너</title>
 <style>
+  /* 노션풍 디자인 (v2): 흰 바탕 · 넓은 여백 · 얇은 선 · 차분한 색. 기능과 화면 구성은 v1과 같다. */
   :root {
-    --bg: #f6f5f2; --card: #ffffff; --ink: #1f2328; --sub: #6b7178; --line: #e3e1dc;
-    --accent: #2f5bd3; --accent-soft: #e8eefc; --warn: #b4540a; --warn-soft: #fff3e6;
-    --err: #c0362c; --ok: #1f7a4d;
-    --d1: #e3f4ea; --d1i: #1f7a4d; --d2: #fff1d6; --d2i: #8a5a00; --d3: #fde4e1; --d3i: #b42318;
+    --bg: #ffffff; --card: #ffffff; --ink: #37352f; --sub: #787774; --line: #e9e9e7; --hover: #f1f1ef; --soft: #f7f7f5;
+    --accent: #2383e2; --accent-soft: #e7f3f8; --warn: #d9730d; --warn-soft: #fbecdd;
+    --err: #d44c47; --ok: #448361;
+    --d1: #dbeddb; --d1i: #2b593f; --d2: #fdecc8; --d2i: #6b4a12; --d3: #ffe2dd; --d3i: #8a2a20;
   }
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; background: var(--bg); color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-    font-size: 16px; line-height: 1.5; }
-  #app { max-width: 640px; margin: 0 auto; padding: 12px 14px 60px; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  h1 { font-size: 20px; margin: 6px 0; letter-spacing: -0.3px; }
-  h1 small { font-size: 12px; color: var(--sub); font-weight: 500; margin-left: 4px; }
-  nav { display: flex; gap: 6px; }
-  .tab { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px;
-    padding: 8px 14px; min-height: 40px; font-size: 15px; cursor: pointer; }
-  .tab.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-  button { font: inherit; }
-  .btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px;
-    padding: 10px 14px; min-height: 44px; cursor: pointer; font-size: 15px; }
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  /* 노션식 틀: 왼쪽 메뉴(사이드바) + 오른쪽 페이지(커버 · 아이콘 · 제목 · 내용) */
+  #side { position: fixed; top: 0; left: 0; bottom: 0; width: 248px; background: #f7f7f5; border-right: 1px solid var(--line);
+    padding: 12px 8px; overflow-y: auto; z-index: 20; transition: transform .2s ease; }
+  #main { margin-left: 248px; min-height: 100vh; }
+  #scrim { display: none; }
+  #topbar { display: none; }
+  .ws { display: flex; align-items: center; gap: 8px; padding: 8px 10px 14px; font-weight: 700; font-size: 15px; }
+  .ws small { display: block; font-weight: 400; color: var(--sub); font-size: 12px; }
+  .side-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: none; background: none;
+    border-radius: 6px; padding: 6px 10px; min-height: 36px; font-size: 14px; color: #5f5e5b; cursor: pointer; }
+  .side-item:hover { background: rgba(55,53,47,.08); }
+  .side-item.on { background: rgba(55,53,47,.08); color: var(--ink); font-weight: 600; }
+  .side-item .si { width: 22px; text-align: center; flex: none; }
+  .side-item .sn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-item .sd { font-size: 12px; color: var(--sub); font-weight: 400; }
+  .side-sec { font-size: 12px; color: var(--sub); font-weight: 600; padding: 18px 10px 4px; }
+  .side-item.add { color: var(--sub); }
+  .side-none { font-size: 13px; color: var(--sub); padding: 4px 10px; }
+  .cover { position: relative; height: 200px; background-size: cover; background-position: center; }
+  .cover-ctl { position: absolute; right: 16px; bottom: 12px; display: flex; gap: 6px; opacity: 0; transition: opacity .15s; }
+  .cover:hover .cover-ctl { opacity: 1; }
+  .cover-ctl button, .ghost { border: none; background: rgba(255,255,255,.9); color: #5f5e5b; border-radius: 4px; padding: 4px 10px;
+    min-height: 32px; font-size: 13px; cursor: pointer; box-shadow: 0 1px 2px rgba(15,15,15,.15); }
+  .ghost { background: none; box-shadow: none; padding: 4px 6px; }
+  .ghost:hover { background: var(--hover); }
+  #app { max-width: 760px; margin: 0 auto; padding: 0 48px 80px; }
+  .page-head { padding-top: 48px; }
+  .page-head.has-cover { padding-top: 0; }
+  .page-icon { display: inline-block; font-size: 64px; line-height: 1; border: none; background: none; padding: 4px; border-radius: 8px; cursor: pointer; }
+  .page-icon:hover { background: var(--hover); }
+  .page-icon:disabled { cursor: default; background: none; }
+  .has-cover .page-icon { margin-top: -42px; position: relative; }
+  .head-tools { min-height: 32px; margin: 4px 0 0; display: flex; gap: 4px; }
+  h1 { font-size: 36px; font-weight: 700; margin: 4px 0 0; letter-spacing: -0.5px; line-height: 1.25; word-break: break-all; }
+  .page-sub { color: var(--sub); font-size: 15px; margin: 6px 0 8px; }
+  .icon-btn { border: none; background: none; font-size: 20px; min-width: 44px; min-height: 44px; border-radius: 6px; cursor: pointer; }
+  .icon-btn:hover { background: var(--hover); }
+  /* 아이콘·커버 고르기 팝업 */
+  .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; margin: 10px 0; }
+  .pick button { font-size: 24px; min-height: 44px; border: none; background: none; border-radius: 6px; cursor: pointer; }
+  .pick button:hover, .pick button.on { background: var(--hover); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 10px 0; }
+  .swatches button { height: 56px; border: 2px solid transparent; border-radius: 6px; cursor: pointer; }
+  .swatches button.on { border-color: var(--accent); }
+  .pick-sec { font-size: 13px; color: var(--sub); font-weight: 600; margin-top: 14px; }
+  label.btn { display: inline-flex; align-items: center; }
+  /* 월간 캘린더 (S4) */
+  .cal-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 18px 0 10px; }
+  .cal-bar .ym { font-size: 18px; font-weight: 700; margin: 0 6px; min-width: 120px; }
+  .cal-bar .sp { flex: 1; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+  .cal-wd { font-size: 12px; color: var(--sub); text-align: center; padding: 6px 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--soft); }
+  .cal-wd.sun, .cal-cell.sun .cn { color: var(--err); }
+  .cal-cell { min-height: 108px; padding: 4px 4px 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff;
+    text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; border-top: none; border-left: none; font-size: 12px; }
+  .cal-cell:hover { background: var(--soft); }
+  .cal-cell.out { background: #fbfbfa; }
+  .cal-cell.out .cn { color: #c4c3c0; }
+  .cal-cell.sel { box-shadow: inset 0 0 0 2px var(--accent); }
+  .cn { font-size: 13px; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+  .cal-cell.today .cn { background: var(--err); color: #fff; font-weight: 700; }
+  .chip { display: block; border-radius: 3px; padding: 1px 5px; font-size: 12px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip.exam { background: var(--err); color: #fff; font-weight: 600; }
+  .chip.done { opacity: .45; text-decoration: line-through; }
+  .dots-row { display: none; gap: 3px; flex-wrap: wrap; padding: 0 2px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--sub); margin: 10px 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .ics-note { font-size: 13px; color: var(--sub); background: var(--soft); border-radius: 6px; padding: 10px 12px; margin: 10px 0; }
+  label.chk { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+  label.chk input { width: 20px; height: 20px; }
+  @media (max-width: 600px) {
+    .cal-cell { min-height: 56px; padding: 3px 2px; align-items: center; }
+    .cal-cell .chip { display: none; }
+    .dots-row { display: flex; justify-content: center; }
+    .cal-bar .ym { font-size: 16px; min-width: 0; }
+  }
+  /* 노트북보다 좁은 화면: 왼쪽 메뉴를 숨기고 ☰ 버튼으로 연다 */
+  @media (max-width: 900px) {
+    #side { transform: translateX(-100%); box-shadow: none; width: 272px; max-width: 85vw; }
+    #side.open { transform: none; box-shadow: 0 0 24px rgba(15,15,15,.2); }
+    #scrim.open { display: block; position: fixed; inset: 0; background: rgba(15,15,15,.3); z-index: 15; }
+    #main { margin-left: 0; }
+    #topbar { display: flex; align-items: center; gap: 6px; position: sticky; top: 0; z-index: 12; background: rgba(255,255,255,.95);
+      border-bottom: 1px solid var(--line); padding: 2px 8px; font-size: 15px; font-weight: 600; }
+    .cover-ctl { opacity: 1; }
+  }
+  button { font: inherit; color: inherit; }
+  .btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 6px;
+    padding: 8px 14px; min-height: 44px; cursor: pointer; font-size: 15px; transition: background .12s; }
+  .btn:hover { background: var(--hover); }
   .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .btn.primary:hover { background: #1a73cc; }
   .btn.danger { color: var(--err); }
-  .btn.small { min-height: 36px; padding: 6px 10px; font-size: 14px; }
-  .btn.block { width: 100%; }
+  .btn.small { min-height: 36px; padding: 5px 10px; font-size: 14px; }
+  .btn.block { width: 100%; border-style: dashed; color: var(--sub); margin-top: 8px; }
+  .btn.block:hover { color: var(--ink); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 12px 0; }
-  .date { color: var(--sub); margin: 8px 0 0; }
-  .banner { border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; margin: 16px 0; }
+  .date { color: var(--sub); margin: 18px 0 0; font-size: 15px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .banner { border-radius: 6px; padding: 12px 14px; margin: 14px 0; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
   .banner.info { background: var(--accent-soft); }
-  .banner.warn { background: var(--warn-soft); color: var(--warn); }
-  .banner.test { background: #eee; color: #444; font-size: 13px; }
-  .banner button { background: none; border: none; cursor: pointer; font-size: 16px; color: inherit; min-width: 32px; }
+  .banner.warn { background: var(--warn-soft); color: #7a3e06; }
+  .banner.test { background: var(--soft); color: var(--sub); font-size: 13px; }
+  .banner button { background: none; border: none; cursor: pointer; font-size: 15px; color: inherit; min-width: 32px; min-height: 32px; border-radius: 4px; opacity: .7; }
+  .banner button:hover { background: rgba(55,53,47,.08); opacity: 1; }
   .exam-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .exam-name { font-weight: 700; font-size: 18px; word-break: break-all; }
-  .dday { font-weight: 700; color: var(--accent); }
-  .progress { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--sub); margin-top: 4px; }
-  .bar { flex: 1; height: 8px; background: #ecebe7; border-radius: 99px; overflow: hidden; min-width: 80px; }
-  .bar > i { display: block; height: 100%; background: var(--accent); }
-  .sec { font-size: 13px; color: var(--sub); margin: 12px 0 4px; font-weight: 600; }
+  .exam-name { font-weight: 700; font-size: 20px; word-break: break-all; letter-spacing: -0.2px; }
+  .dday { font-weight: 600; font-size: 14px; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 1px 8px; }
+  .progress { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--sub); margin-top: 8px; }
+  .bar { flex: 1; height: 6px; background: #ededeb; border-radius: 99px; overflow: hidden; min-width: 80px; }
+  .bar > i { display: block; height: 100%; background: var(--ok); border-radius: 99px; }
+  .sec { font-size: 13px; color: var(--sub); margin: 18px 0 4px; font-weight: 600; }
   ul.items { list-style: none; padding: 0; margin: 0; }
-  ul.items li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #f0efeb; flex-wrap: wrap; }
-  ul.items li:first-child { border-top: none; }
-  .check { width: 40px; height: 40px; min-width: 40px; border-radius: 10px; border: 2px solid #c9c6bf; background: #fff;
+  ul.items li { display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-radius: 6px; flex-wrap: wrap; }
+  ul.items li:hover { background: var(--soft); }
+  .check { width: 40px; height: 40px; min-width: 40px; border-radius: 6px; border: 1.5px solid #c7c6c3; background: #fff;
     cursor: pointer; font-size: 20px; line-height: 1; color: #fff; }
-  .check.on { background: var(--ok); border-color: var(--ok); }
+  .check:hover { border-color: var(--sub); }
+  .check.on { background: var(--accent); border-color: var(--accent); }
   .uname { flex: 1; min-width: 120px; word-break: break-all; }
   .uname.done { color: var(--sub); text-decoration: line-through; }
-  .badge { font-size: 12px; border-radius: 6px; padding: 2px 7px; font-weight: 700; white-space: nowrap; }
+  .badge { font-size: 12px; border-radius: 4px; padding: 1px 7px; font-weight: 600; white-space: nowrap; }
   .b1 { background: var(--d1); color: var(--d1i); } .b2 { background: var(--d2); color: var(--d2i); } .b3 { background: var(--d3); color: var(--d3i); }
   .tag { font-size: 12px; color: var(--warn); }
   .score { font-size: 12px; color: var(--sub); }
-  .empty { text-align: center; color: var(--sub); }
-  .empty p { margin: 6px 0; }
-  label.f { display: block; font-weight: 600; margin: 14px 0 6px; }
+  .empty { text-align: center; color: var(--sub); padding: 32px 20px; background: var(--soft); border-color: transparent; }
+  .empty p { margin: 8px 0; }
+  .empty b { color: var(--ink); }
+  label.f { display: block; font-weight: 600; margin: 22px 0 8px; }
   .hint { font-size: 13px; color: var(--sub); font-weight: 400; }
-  input[type=text], input[type=date], textarea, select { width: 100%; font: inherit; padding: 10px; border: 1px solid #cfccc5; border-radius: 10px; background: #fff; min-height: 44px; }
+  input[type=text], input[type=date], textarea, select { width: 100%; font: inherit; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); min-height: 44px; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(35,131,226,.15); }
   textarea { min-height: 140px; resize: vertical; }
   .err { color: var(--err); font-size: 14px; margin: 8px 0; }
-  .seg { display: inline-flex; border: 1px solid #cfccc5; border-radius: 10px; overflow: hidden; }
-  .seg button { border: none; background: #fff; padding: 6px 12px; min-height: 38px; min-width: 46px; cursor: pointer; font-size: 14px; border-left: 1px solid #e5e2dc; }
-  .seg button:first-child { border-left: none; }
-  .seg button.on { background: var(--ink); color: #fff; font-weight: 700; }
-  .line { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid #f0efeb; flex-wrap: wrap; }
+  .seg { display: inline-flex; background: var(--hover); border-radius: 6px; padding: 2px; gap: 2px; }
+  .seg button { border: none; background: transparent; padding: 6px 12px; min-height: 38px; min-width: 46px; cursor: pointer; font-size: 14px; border-radius: 4px; color: var(--sub); }
+  .seg button:hover:not(:disabled) { color: var(--ink); }
+  .seg button.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(15,15,15,.12); }
+  .seg button:disabled { opacity: .4; cursor: not-allowed; }
+  .line { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .line:first-child { border-top: none; }
   .line .nm { flex: 1; min-width: 120px; word-break: break-all; }
-  .day { margin-top: 10px; }
-  .day-h { font-size: 14px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
-  .day-h .av { font-weight: 500; color: var(--sub); font-size: 13px; }
+  .day { margin-top: 6px; padding: 12px 0 4px; border-top: 1px solid var(--line); }
+  .card > .day:first-of-type { border-top: none; }
+  .day-h { font-size: 15px; font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .day-h .av { font-weight: 400; color: var(--sub); font-size: 13px; }
   .day ul { list-style: none; padding: 0 0 0 4px; margin: 4px 0; }
   .day li { display: flex; gap: 8px; align-items: center; padding: 3px 0; flex-wrap: wrap; }
-  .day li select { width: auto; min-height: 34px; padding: 2px 6px; font-size: 14px; }
+  .day li select { width: auto; min-height: 34px; padding: 2px 8px; font-size: 14px; }
   .none { color: var(--sub); font-size: 14px; }
-  .modal { position: fixed; inset: 0; background: rgba(20,20,20,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+  .modal { position: fixed; inset: 0; background: rgba(15,15,15,.4); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
   .modal.hidden { display: none; }
-  .modal-box { background: #fff; width: 100%; max-width: 640px; border-radius: 16px 16px 0 0; padding: 18px 16px 24px; max-height: 90vh; overflow: auto; }
-  @media (min-width: 700px) { .modal { align-items: center; } .modal-box { border-radius: 16px; } }
-  .modal-box h2 { font-size: 18px; margin: 0 0 6px; word-break: break-all; }
-  .result { background: #f7f7f5; border-radius: 10px; padding: 12px; margin-top: 12px; }
-  .pct { font-size: 28px; font-weight: 800; }
-  .kw { display: inline-block; margin: 3px 4px 3px 0; padding: 3px 8px; border-radius: 8px; font-size: 14px; }
+  .modal-box { background: #fff; width: 100%; max-width: 640px; border-radius: 12px 12px 0 0; padding: 22px 20px 28px; max-height: 90vh; overflow: auto;
+    box-shadow: 0 0 0 1px rgba(15,15,15,.05), 0 8px 24px rgba(15,15,15,.15); }
+  @media (min-width: 700px) { .modal { align-items: center; } .modal-box { border-radius: 10px; padding: 26px 28px 28px; } }
+  .modal-box h2 { font-size: 20px; margin: 0 0 8px; word-break: break-all; }
+  .result { background: var(--soft); border-radius: 6px; padding: 14px; margin-top: 14px; }
+  .pct { font-size: 28px; font-weight: 700; }
+  .kw { display: inline-block; margin: 3px 4px 3px 0; padding: 2px 8px; border-radius: 4px; font-size: 14px; }
   .kw.hit { background: var(--d1); color: var(--d1i); } .kw.miss { background: var(--d3); color: var(--d3i); }
-  .foot { margin-top: 24px; font-size: 12px; color: var(--sub); text-align: center; }
-  .pass { font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
-  .load { font-size: 13px; color: var(--sub); font-weight: 500; margin-left: auto; white-space: nowrap; }
-  .load b { color: var(--ink); }
+  .foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--sub); text-align: center; }
+  .pass { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+  .load { font-size: 13px; color: var(--sub); font-weight: 400; margin-left: auto; white-space: nowrap; }
+  .load b { color: var(--ink); font-weight: 600; }
   .dots { letter-spacing: 1px; color: var(--accent); }
   .dots.over { color: var(--warn); }
-  .subtabs { display: flex; gap: 6px; margin: 12px 0 0; }
-  .grp { margin: 6px 0 2px; padding-left: 8px; border-left: 3px solid var(--accent-soft); }
-  .grp-h { font-size: 13px; font-weight: 700; }
-  .grp ul { margin: 2px 0; }
-  .mark { font-size: 13px; color: var(--err); font-weight: 700; }
-  .mark.rv { color: var(--warn); font-weight: 600; }
-  .avrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+  .subtabs { display: inline-flex; gap: 2px; margin: 18px 0 0; background: var(--hover); border-radius: 6px; padding: 2px; }
+  .subtabs .tab { border: none; background: transparent; color: var(--sub); border-radius: 4px; padding: 6px 12px; min-height: 40px; font-size: 14px; cursor: pointer; }
+  .subtabs .tab.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(15,15,15,.12); }
+  .grp { margin: 8px 0 2px; padding: 2px 0 2px 10px; border-left: 2px solid var(--line); }
+  .grp-h { font-size: 14px; font-weight: 600; }
+  .grp ul { margin: 2px 0; list-style: none; padding: 0 0 0 4px; }
+  .grp li { display: flex; gap: 8px; align-items: center; padding: 3px 0; flex-wrap: wrap; }
+  .mark { font-size: 14px; color: var(--err); font-weight: 600; margin: 4px 0; }
+  .mark.rv { color: var(--warn); font-weight: 500; font-size: 13px; }
+  /* 화면 아래쪽 알림 (스크롤해 있어도 결과가 보이게, 07 D-04) */
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px); max-width: min(560px, calc(100vw - 32px));
+    background: #2f3437; color: #fff; border-radius: 8px; padding: 12px 16px; font-size: 14px; box-shadow: 0 6px 20px rgba(15,15,15,.25);
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 30; }
+  #toast.show { opacity: 1; transform: translateX(-50%); }
+  #toast.warn { background: #7a3e06; }
+  .avrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+  /* 휴대전화 세로 화면 (REQ-15): 여백을 줄이고 제목을 작게, 버튼 크기는 유지 */
+  @media (max-width: 520px) {
+    #app { padding: 0 16px 60px; }
+    .page-head { padding-top: 24px; }
+    .cover { height: 132px; }
+    .page-icon { font-size: 48px; }
+    .has-cover .page-icon { margin-top: -30px; }
+    h1 { font-size: 28px; }
+    .page-sub { font-size: 14px; margin-bottom: 14px; }
+    .card { padding: 14px 14px; margin: 12px 0; }
+    .exam-name { font-size: 18px; }
+    .load { margin-left: 0; }
+    .seg button { padding: 6px 10px; }
+  }
 </style>
 </head>
 <body>
-<div id="app">
-  <header>
-    <h1>막판복습<small>벼락치기 분량 배분 + 설명해보기</small></h1>
-    <nav>
-      <button class="tab" id="tab-today" data-act="tab" data-v="today">오늘</button>
-      <button class="tab" id="tab-list" data-act="tab" data-v="list">시험 목록</button>
-    </nav>
-  </header>
-  <div id="banners"></div>
-  <main id="view"></main>
-  <p class="foot">기록은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 기록도 사라져요.</p>
+<div id="shell">
+  <aside id="side" aria-label="페이지 목록"></aside>
+  <div id="scrim" data-act="side-close"></div>
+  <div id="main">
+    <div id="topbar"><button class="icon-btn" data-act="side-open" aria-label="메뉴 열기">☰</button><span id="top-title">막판복습</span></div>
+    <div id="cover-area"></div>
+    <div id="app">
+      <div id="page-head"></div>
+      <div id="banners"></div>
+      <main id="view"></main>
+      <p class="foot">기록은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 기록도 사라져요.</p>
+    </div>
+  </div>
 </div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="modal" class="modal hidden"><div class="modal-box" id="modal-box" role="dialog" aria-modal="true"></div></div>
 
 <script>
 /* =========================================================
    막판복습 MVP — 06_design.md 기준 구현
-   요구사항: REQ-01~12, 14~17, 19, 20 (보류: REQ-13, REQ-18)
+   요구사항: REQ-01~12, 14~17, 19, 20 (보류: REQ-13, REQ-18) + 개편: REQ-21 월간 캘린더, REQ-22 .ics 내보내기, REQ-23 페이지 꾸미기
    ========================================================= */
 
 const KEY = 'makpan-v1';
@@ -136,6 +254,67 @@ let draft = null;
 let formError = '';
 let notice = null;
 let modal = null;
+let pageExam = null;         // view === 'exam' 일 때 보고 있는 과목 id
+let lastNotice = null;       // 직전에 그린 안내 (새 안내일 때만 아래 알림 표시)
+let toastTimer = null;
+function showToast(n) {
+  const t = document.getElementById('toast');
+  t.textContent = n.text; t.className = 'show ' + (n.type === 'warn' ? 'warn' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, 4000);
+}
+let sideOpen = false;        // 휴대전화에서 왼쪽 메뉴 열림 여부
+let calMonth = null;         // 캘린더에서 보고 있는 달 'YYYY-MM' (처음엔 오늘이 있는 달)
+let calSel = null;           // 캘린더에서 고른 날짜
+
+/* ---------- 페이지 꾸미기 (아이콘·커버) ----------
+   공부 기록(makpan-v1)과 섞이지 않도록 별도 키에 저장한다. 지워져도 계획에는 영향 없음. */
+const UIKEY = 'makpan-ui-v1';
+const COVERS = {
+  peach: 'linear-gradient(120deg,#fbe3d3,#f6d5e5)', sky: 'linear-gradient(120deg,#d3e5ef,#dbeddb)',
+  lilac: 'linear-gradient(120deg,#e8deee,#d3e5ef)', sun: 'linear-gradient(120deg,#fdecc8,#ffe2dd)',
+  mint: 'linear-gradient(120deg,#dbeddb,#fdecc8)', night: 'linear-gradient(135deg,#2f3437,#55657a)',
+  gray: '#e3e2e0', blue: '#d3e5ef', green: '#dbeddb', yellow: '#fdecc8', red: '#ffe2dd', purple: '#e8deee'
+};
+const ICONS = ['📚','📘','📗','📕','📙','📒','📝','✏️','🖊️','📖','🧠','💡','🎯','🔥','⭐','✅','☀️','🌙','🗂️','📅',
+  '⏰','🏃','☕','🍀','🌱','🌊','🎧','💻','🧮','📊','💰','⚖️','🧪','🔬','🌏','🗣️','🎨','🎵','🏛️','🩺'];
+const IMG_MAX_W = 1500;      // 올린 사진은 이 너비로 줄여 저장 (브라우저 저장 공간 보호)
+let ui = { pages: {} };
+function loadUI() { try { const r = JSON.parse(localStorage.getItem(UIKEY) || 'null'); if (r && r.pages) ui = r; } catch (e) {} }
+function saveUI() {
+  try { localStorage.setItem(UIKEY, JSON.stringify(ui)); return true; }
+  catch (e) { notice = { text: '저장 공간이 부족해 꾸미기를 저장하지 못했어요. 더 작은 사진이나 기본 커버를 골라 주세요.', type: 'warn' }; return false; }
+}
+const pageKey = () => view === 'today' ? 'today' : view === 'list' ? 'list' : view === 'cal' ? 'cal' : view === 'exam' && pageExam ? 'exam:' + pageExam : null;
+function pageLook(key) {
+  const p = ui.pages[key] || {};
+  const idx = key && key.startsWith('exam:') ? sortedExams().findIndex(e => 'exam:' + e.id === key) : -1;
+  const def = key === 'today' ? { icon: '☀️', cover: 'peach' } : key === 'list' ? { icon: '🗂️', cover: 'sky' } : key === 'cal' ? { icon: '📅', cover: 'sun' }
+    : { icon: ['📘', '📗', '📕', '📙', '📒'][Math.max(0, idx) % 5], cover: ['lilac', 'mint', 'sun', 'blue', 'purple'][Math.max(0, idx) % 5] };
+  return { icon: p.icon || def.icon, cover: p.cover === undefined ? def.cover : p.cover };   // cover: null = 커버 없음
+}
+const coverCSS = c => !c ? '' : COVERS[c] ? `background:${COVERS[c]}` : `background-image:url('${c}')`;
+function setLook(key, patch) { ui.pages[key] = { ...(ui.pages[key] || {}), ...patch }; saveUI(); }
+// 사진을 줄여서 JPEG로 변환 (원본 그대로 저장하면 브라우저 저장 한도를 넘기 쉬움)
+function shrinkImage(file, done) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const w = Math.min(IMG_MAX_W, img.width), h = Math.round(img.height * w / img.width);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      done(cv.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => done(null);
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+const firstChar = s => {
+  s = s.trim(); if (!s) return '';
+  if (window.Intl && Intl.Segmenter) return [...new Intl.Segmenter('ko', { granularity: 'grapheme' }).segment(s)][0].segment;
+  return Array.from(s)[0];
+};
 
 /* ---------- 날짜 도구 (4-1) ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -283,7 +462,7 @@ function autoRebalance() {
 }
 
 /* ---------- 복습 규칙 (4-4, REQ-10·19) ---------- */
-// 에빙하우스 망각곡선: 가장 최근에 공부(회독)한 날 d 기준 d+1, d+3, 그리고 시험 전날 총복습.
+// 에빙하우스 망각곡선: 가장 최근에 공부(회독)한 날 d 기준 d+1, d+3, d+7(변경 ⑤), 그리고 시험 전날 총복습.
 // 다음 회독을 하면 기억이 새로 강화되므로, 이전 회독의 남은 복습은 새 회독 기준 일정으로 바뀐다.
 // 이미 한 복습은 그대로 두고, 같은 단원의 다음 회독이 잡힌 날에는 복습을 따로 만들지 않는다.
 function rebuildReviews(ex, u) {
@@ -294,7 +473,7 @@ function rebuildReviews(ex, u) {
   const d = doneS.map(s => s.doneDate).sort().pop();
   const studyDays = u.study.filter(s => !s.done && s.assigned).map(s => s.assigned);
   const dates = [];
-  for (const c of [addDays(d, 1), addDays(d, 3), addDays(ex.examDate, -1)]) {
+  for (const c of [addDays(d, 1), addDays(d, 3), addDays(d, 7), addDays(ex.examDate, -1)]) {
     if (diffDays(d, c) > 0 && diffDays(c, ex.examDate) > 0 && !dates.includes(c)
         && !studyDays.includes(c) && !keep.some(r => r.date === c)) dates.push(c);
   }
@@ -344,15 +523,186 @@ const availSeg = d => `<span class="seg">${[0, 1, 2].map(v => `<button data-act=
 
 /* ---------- 화면 그리기 ---------- */
 function render() {
-  document.getElementById('tab-today').classList.toggle('on', view === 'today');
-  document.getElementById('tab-list').classList.toggle('on', view === 'list');
+  if (view === 'exam' && !findExam(pageExam)) view = 'list';
+  renderSide();
+  renderHead();
   let b = '';
   if (TEST_TODAY) b += `<div class="banner test"><span>테스트 날짜로 실행 중: ${TEST_TODAY}</span></div>`;
   if (!storageOK) b += `<div class="banner warn"><span>이 브라우저에서는 기록이 저장되지 않을 수 있어요.</span></div>`;
   if (notice) b += `<div class="banner ${notice.type}"><span>${esc(notice.text)}</span><button data-act="close-notice" aria-label="닫기">✕</button></div>`;
   document.getElementById('banners').innerHTML = b;
-  document.getElementById('view').innerHTML = view === 'today' ? renderToday() : view === 'list' ? renderList() : renderEdit();
+  // 버튼을 누른 위치가 화면 아래쪽이면 위쪽 안내가 안 보이므로, 새 안내는 화면 아래 알림으로도 잠깐 보여 준다
+  if (notice && notice !== lastNotice && window.scrollY > 120) showToast(notice);
+  lastNotice = notice;
+  document.getElementById('view').innerHTML = view === 'today' ? renderToday() : view === 'list' ? renderList()
+    : view === 'exam' ? renderExamPage() : view === 'cal' ? renderCal() : renderEdit();
   renderModal();
+}
+
+/* 왼쪽 메뉴: 오늘 · 시험 목록 · 과목별 페이지 */
+function renderSide() {
+  const t = today();
+  const item = (act, v, icon, name, on, extra = '') =>
+    `<button class="side-item ${on ? 'on' : ''}" data-act="${act}" ${act === 'page' ? `data-e="${v}"` : `data-v="${v}"`}>
+      <span class="si">${icon}</span><span class="sn">${esc(name)}</span>${extra}</button>`;
+  let h = `<div class="ws"><span style="font-size:22px">📚</span><span>막판복습<small>벼락치기 복습 플래너</small></span></div>`;
+  h += item('tab', 'today', pageLook('today').icon, '오늘', view === 'today');
+  h += item('tab', 'list', pageLook('list').icon, '시험 목록', view === 'list');
+  h += item('tab', 'cal', pageLook('cal').icon, '캘린더', view === 'cal');
+  h += `<div class="side-sec">과목</div>`;
+  const exs = sortedExams();
+  if (!exs.length) h += `<div class="side-none">아직 과목이 없어요</div>`;
+  for (const ex of exs) {
+    const r = diffDays(t, ex.examDate);
+    h += item('page', ex.id, pageLook('exam:' + ex.id).icon, ex.name, view === 'exam' && pageExam === ex.id,
+      `<span class="sd">${r > 0 ? 'D-' + r : '종료'}</span>`);
+  }
+  h += `<button class="side-item add" data-act="new"><span class="si">＋</span><span class="sn">시험 추가</span></button>`;
+  const side = document.getElementById('side');
+  side.innerHTML = h;
+  side.classList.toggle('open', sideOpen);
+  document.getElementById('scrim').classList.toggle('open', sideOpen);
+}
+
+/* 페이지 머리: 커버 · 아이콘 · 제목 (노션처럼 아이콘과 커버를 눌러 바꿀 수 있음) */
+function renderHead() {
+  const key = pageKey();
+  let title, sub = '';
+  if (view === 'today') { title = '오늘'; sub = '오늘 할 공부와 복습을 체크해요.'; }
+  else if (view === 'list') { title = '시험 목록'; sub = '날짜별·과목별로 전체 계획을 보고 조정해요.'; }
+  else if (view === 'cal') { title = '캘린더'; sub = '시험일과 공부·복습 일정을 한 달 단위로 봐요.'; }
+  else if (view === 'exam') { const ex = findExam(pageExam); title = ex.name; sub = `시험일 ${longDate(ex.examDate)} · ${ex.passes}회독`; }
+  else { title = draft && draft.id ? '시험 수정' : '시험 추가'; }
+  document.getElementById('top-title').textContent = title;
+  const look = key ? pageLook(key) : { icon: '✏️', cover: null };
+  document.getElementById('cover-area').innerHTML = look.cover
+    ? `<div class="cover" style="${coverCSS(look.cover)}"><div class="cover-ctl">
+        <button data-act="cover-open">커버 변경</button><button data-act="cover-del">커버 제거</button></div></div>` : '';
+  document.getElementById('page-head').innerHTML = `<div class="page-head ${look.cover ? 'has-cover' : ''}">
+    <button class="page-icon" ${key ? 'data-act="icon-open" title="아이콘 바꾸기" aria-label="아이콘 바꾸기"' : 'disabled aria-hidden="true"'}>${look.icon}</button>
+    ${key ? `<div class="head-tools">${look.cover ? '' : '<button class="ghost" data-act="cover-open">🖼 커버 추가</button>'}
+      <button class="ghost" data-act="icon-open">😀 아이콘 변경</button></div>` : ''}
+    <h1>${esc(title)}</h1>${sub ? `<p class="page-sub">${esc(sub)}</p>` : ''}</div>`;
+}
+
+/* ---------- S4. 월간 캘린더 (REQ-21) ----------
+   새 데이터를 만들지 않고, 이미 저장된 시험일 · 공부 배정일(assigned) · 복습일(reviews.date)을 달력 칸에 모아 보여 준다. */
+const EXAM_COLORS = ['#2383e2', '#448361', '#d9730d', '#9065b0', '#c14c8a', '#337ea9'];
+const examColor = ex => EXAM_COLORS[Math.max(0, sortedExams().indexOf(ex)) % EXAM_COLORS.length];
+function dayEvents(d) {   // 그날의 시험 · 공부 · 복습 (모든 과목)
+  const out = [];
+  for (const ex of sortedExams()) {
+    if (ex.examDate === d) out.push({ kind: 'exam', ex });
+    const its = itemsOn(ex, d);
+    if (its.length) out.push({ kind: 'study', ex, items: its, done: its.every(it => it.s.done) });
+    const rv = ex.reviews.filter(r => r.date === d);
+    if (rv.length) out.push({ kind: 'review', ex, items: rv, done: rv.every(r => r.done) });
+  }
+  return out;
+}
+const unitName = (ex, id) => (ex.units.find(u => u.id === id) || {}).name || '';
+function renderCal() {
+  const t = today();
+  if (!calMonth) calMonth = t.slice(0, 7);
+  const [y, m] = calMonth.split('-').map(Number);
+  const first = new Date(y, m - 1, 1), start = addDays(fmt(first), -first.getDay());
+  const weeks = Math.ceil((first.getDay() + new Date(y, m, 0).getDate()) / 7);
+  let h = `<div class="cal-bar">
+      <button class="btn small" data-act="cal-move" data-v="-1" aria-label="이전 달">‹</button>
+      <span class="ym">${y}년 ${m}월</span>
+      <button class="btn small" data-act="cal-move" data-v="1" aria-label="다음 달">›</button>
+      <button class="btn small" data-act="cal-move" data-v="0">오늘</button>
+      <span class="sp"></span>
+      ${state.exams.length ? `<button class="btn small primary" data-act="ics-open">📤 내 캘린더로 내보내기 (.ics)</button>` : ''}
+    </div>`;
+  if (!state.exams.length) h += `<div class="banner info"><span>시험을 추가하면 시험일과 공부·복습 일정이 달력에 표시돼요.</span></div>`;
+  h += `<div class="cal" role="grid">${WD.map((w, i) => `<div class="cal-wd ${i === 0 ? 'sun' : ''}">${w}</div>`).join('')}`;
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = addDays(start, i), dd = parseD(d), ev = dayEvents(d);
+    const cls = ['cal-cell', d.slice(0, 7) !== calMonth ? 'out' : '', d === t ? 'today' : '', d === calSel ? 'sel' : '', dd.getDay() === 0 ? 'sun' : ''].join(' ');
+    h += `<button class="${cls}" data-act="cal-sel" data-day="${d}" aria-label="${longDate(d)} 일정 ${ev.length}개"><span class="cn">${dd.getDate()}</span>`;
+    for (const e of ev) {
+      const c = examColor(e.ex);
+      if (e.kind === 'exam') h += `<span class="chip exam">📝 ${esc(e.ex.name)}</span>`;
+      else h += `<span class="chip ${e.done ? 'done' : ''}" style="background:${c}1f;color:${c}">${e.kind === 'study' ? '📖' : '🔁'} ${esc(e.ex.name)} ${e.items.length}</span>`;
+    }
+    h += `<span class="dots-row">${ev.map(e => `<i class="dot" style="background:${e.kind === 'exam' ? 'var(--err)' : examColor(e.ex)};${e.done ? 'opacity:.35' : ''}"></i>`).join('')}</span></button>`;
+  }
+  h += `</div>`;
+  if (state.exams.length) h += `<div class="legend"><span><i class="sw" style="background:var(--err)"></i>시험일</span>
+    ${sortedExams().map(ex => `<span><i class="sw" style="background:${examColor(ex)}"></i>${esc(ex.name)}</span>`).join('')}
+    <span>📖 공부 · 🔁 복습 · 흐린 칸은 완료</span></div>`;
+  // 고른 날의 자세한 일정
+  const sel = calSel || t, ev = dayEvents(sel);
+  h += `<section class="card"><div class="day-h">${longDate(sel)}${sel === t ? ' · 오늘' : ''}</div>`;
+  if (!ev.length) h += `<p class="none">이날은 일정이 없어요.</p>`;
+  for (const e of ev) {
+    if (e.kind === 'exam') { h += `<div class="mark">📝 ${esc(e.ex.name)} 시험</div>`; continue; }
+    h += `<div class="grp" style="border-left-color:${examColor(e.ex)}"><div class="grp-h">${e.kind === 'study' ? '📖 공부' : '🔁 복습'} · ${esc(e.ex.name)}</div><ul>`;
+    if (e.kind === 'study') for (const { u, s } of e.items) h += `<li><span>${s.done ? '✔' : '☐'}</span><span class="${s.done ? 'uname done' : 'uname'}">${esc(u.name)}</span>${passTag(e.ex, s)}${diffBadge(u.diff)}</li>`;
+    else for (const r of e.items) h += `<li><span>${r.done ? '✔' : '☐'}</span><span class="${r.done ? 'uname done' : 'uname'}">${esc(unitName(e.ex, r.unitId))}</span></li>`;
+    h += `</ul></div>`;
+  }
+  h += `<p class="hint" style="margin-bottom:0">체크와 계획 조정은 "오늘"과 "시험 목록"에서 해요. 캘린더는 보기 전용이에요.</p></section>`;
+  return h;
+}
+
+/* ---------- .ics 내보내기 (REQ-22) ----------
+   구글·애플 캘린더가 읽는 표준 파일(iCalendar)을 만들어 내려받는다. 로그인·API 키 없이 동작하는 1회성 내보내기라,
+   계획이 바뀌면 파일을 다시 내보내야 한다. 하루 종일 일정(날짜만)으로 만든다. */
+const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+function icsFold(line) {   // 한 줄 75바이트 제한 (한글은 3바이트)
+  const enc = new TextEncoder(); let out = '', cur = '', n = 0;
+  for (const ch of line) {
+    const b = enc.encode(ch).length;
+    if (n + b > 74) { out += cur + '\r\n '; cur = ''; n = 1; }
+    cur += ch; n += b;
+  }
+  return out + cur;
+}
+function buildICS(opt) {
+  const t = today(), stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const ymd = d => d.replace(/-/g, '');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//makpan//막판복습//KO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:막판복습'];
+  let count = 0;
+  const ev = (uid, d, title, desc) => {
+    lines.push('BEGIN:VEVENT', `UID:${uid}@makpan`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd(d)}`, `DTEND;VALUE=DATE:${ymd(addDays(d, 1))}`,
+      `SUMMARY:${icsEsc(title)}`, `DESCRIPTION:${icsEsc(desc)}`, 'TRANSP:TRANSPARENT', 'END:VEVENT');
+    count++;
+  };
+  for (const ex of activeExams()) {
+    ev(`${ex.id}-exam`, ex.examDate, `📝 ${ex.name} 시험`, `막판복습에서 내보낸 시험일이에요.`);
+    for (let d = t; diffDays(d, ex.examDate) > 0; d = addDays(d, 1)) {
+      if (opt.study) {
+        const its = itemsOn(ex, d).filter(it => !it.s.done);
+        if (its.length) ev(`${ex.id}-study-${ymd(d)}`, d, `📖 ${ex.name} 공부 ${its.length}개`,
+          its.map(it => '· ' + it.u.name + (ex.passes > 1 ? ` (${it.s.n}회독)` : '')).join('\n'));
+      }
+      if (opt.review) {
+        const rv = ex.reviews.filter(r => r.date === d && !r.done);
+        if (rv.length) ev(`${ex.id}-review-${ymd(d)}`, d, `🔁 ${ex.name} 복습 ${rv.length}개`,
+          rv.map(r => '· ' + unitName(ex, r.unitId)).join('\n') + '\n앱에서 설명해보기로 확인해 보세요.');
+      }
+    }
+  }
+  lines.push('END:VCALENDAR');
+  return { text: lines.map(icsFold).join('\r\n') + '\r\n', count };
+}
+function downloadICS(opt) {
+  const { text, count } = buildICS(opt);
+  if (!activeExams().length) return '앞으로 남은 시험이 없어서 내보낼 일정이 없어요.';
+  const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `makpan-${today().replace(/-/g, '')}.ics`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  notice = { text: `일정 ${count}개를 캘린더 파일로 내보냈어요. 계획이 바뀌면 다시 내보내 주세요.`, type: 'info' };
+  return '';
+}
+
+/* 과목 페이지: 과목별 보기를 이 과목 하나만 보여 준다 */
+function renderExamPage() {
+  return renderByExam([findExam(pageExam)]);
 }
 
 /* S1. 오늘 화면 (REQ-06, 07, 10, 17, 19) */
@@ -384,12 +734,13 @@ function renderToday() {
       h += `<div class="sec">오늘 공부</div><ul class="items">`;
       for (const { u, s } of study) {
         h += `<li><button class="check ${s.done ? 'on' : ''}" data-act="study" data-e="${ex.id}" data-u="${u.id}" data-n="${s.n}" aria-label="공부 완료 체크">${s.done ? '✓' : ''}</button>
-          <span class="uname ${s.done ? 'done' : ''}">${esc(u.name)}</span>${passTag(ex, s)}${diffBadge(u.diff)}</li>`;
+          <span class="uname ${s.done ? 'done' : ''}">${esc(u.name)}</span>${passTag(ex, s)}${diffBadge(u.diff)}
+          ${lastDone(u, s) && reviewPlanText(ex, u) ? `<span class="score" style="flex-basis:100%;padding-left:50px">🔁 복습 예정 ${reviewPlanText(ex, u)}</span>` : ''}</li>`;
       }
       h += `</ul>`;
     }
     if (revs.length) {
-      h += `<div class="sec">오늘 복습</div><ul class="items">`;
+      h += `<div class="sec">오늘 복습 <span class="hint">· 망각곡선에 따라 공부 다음 날, 3일 뒤, 7일 뒤, 시험 전날에 잡혀요</span></div><ul class="items">`;
       for (const r of revs) {
         const u = ex.units.find(x => x.id === r.unitId);
         const late = diffDays(r.date, t) > 0;
@@ -453,10 +804,10 @@ function renderByDate() {
 }
 
 // 과목별 보기 (REQ-05, 08, 09, 16, 17)
-function renderByExam() {
+function renderByExam(list = sortedExams()) {
   const t = today(), heavy = planAll(true).heavy;
   let h = '';
-  for (const ex of sortedExams()) {
+  for (const ex of list) {
     const remain = diffDays(t, ex.examDate);
     h += `<section class="card"><div class="exam-head"><span class="exam-name">${esc(ex.name)}</span>
       <span class="dday">${remain > 0 ? 'D-' + remain : '시험 종료'}</span></div>
@@ -487,11 +838,17 @@ function renderByExam() {
   }
   return h;
 }
+// 단원의 남은 복습 날짜 (망각곡선 규칙 4-4로 이미 만들어진 것만 읽음)
+const upcomingReviews = (ex, u) => ex.reviews.filter(r => r.unitId === u.id && !r.done && diffDays(today(), r.date) >= 0)
+  .map(r => r.date).sort();
+const lastDone = (u, s) => s.done && s.n === Math.max(...u.study.filter(x => x.done).map(x => x.n));
+const reviewPlanText = (ex, u) => { const ds = upcomingReviews(ex, u); return ds.length ? ds.map(md).join(', ') : ''; };
 function unitLine(ex, u, s) {
   const opts = [1, 2, 3].map(d => `<option value="${d}" ${u.diff === d ? 'selected' : ''}>${DIFF_LABEL[d]}</option>`).join('');
   return `<li><span>${s.done ? '✔' : '☐'}</span><span class="${s.done ? 'uname done' : 'uname'}">${esc(u.name)}</span>${passTag(ex, s)}
     <select data-act="diff" data-e="${ex.id}" data-u="${u.id}" aria-label="난이도">${opts}</select>
-    ${u.lastScore != null ? `<span class="score">설명 ${u.lastScore}%</span>` : ''}</li>`;
+    ${u.lastScore != null ? `<span class="score">설명 ${u.lastScore}%</span>` : ''}
+    ${lastDone(u, s) && reviewPlanText(ex, u) ? `<span class="score">🔁 복습 ${reviewPlanText(ex, u)}</span>` : ''}</li>`;
 }
 
 /* S2. 시험 등록·수정 (REQ-01, 02, 03, 04, 05, 16, 19) */
@@ -597,10 +954,46 @@ function renderModal() {
       <div class="row"><button class="btn danger" data-act="confirm-yes">삭제</button><button class="btn" data-act="close-modal">취소</button></div>`;
     return;
   }
+  if (modal.type === 'ics') {
+    box.innerHTML = `<h2>내 캘린더로 내보내기</h2>
+      <p class="hint">오늘부터 남은 일정을 .ics 파일로 내려받아요. 구글 캘린더·애플 캘린더에 가져오면 일정이 추가돼요.</p>
+      <label class="chk"><input type="checkbox" checked disabled> 시험일 (항상 포함)</label>
+      <label class="chk"><input type="checkbox" id="ics-study" ${modal.study ? 'checked' : ''}> 공부 일정 (아직 안 한 것)</label>
+      <label class="chk"><input type="checkbox" id="ics-review" ${modal.review ? 'checked' : ''}> 복습 일정 (아직 안 한 것)</label>
+      <div class="ics-note"><b>한 번 내보내는 파일이에요.</b> 앱과 자동으로 연결되지 않아서, 계획이 바뀌면 다시 내보내야 해요.<br>
+        · 구글 캘린더: 컴퓨터에서 설정 → 가져오기/내보내기 → 파일 선택<br>
+        · 아이폰: 내려받은 파일을 열고 "모두 추가"</div>
+      ${modal.err ? `<div class="err">${esc(modal.err)}</div>` : ''}
+      <div class="row" style="margin-top:12px"><button class="btn primary" data-act="ics-go">파일 내려받기</button><button class="btn" data-act="close-modal">닫기</button></div>`;
+    return;
+  }
+  if (modal.type === 'icon') {
+    const cur = pageLook(modal.page).icon;
+    box.innerHTML = `<h2>아이콘 고르기</h2><p class="hint">이 페이지와 왼쪽 메뉴에 표시돼요.</p>
+      <div class="pick">${ICONS.map(i => `<button data-act="icon-set" data-v="${i}" class="${i === cur ? 'on' : ''}" aria-label="${i}">${i}</button>`).join('')}</div>
+      <div class="pick-sec">다른 이모지 쓰기</div>
+      <div class="row" style="margin-top:6px"><input type="text" id="icon-input" placeholder="이모지 하나 붙여 넣기 (예: 🐣)" style="flex:1;min-width:160px">
+        <button class="btn" data-act="icon-custom">적용</button></div>
+      <div class="row" style="margin-top:14px"><button class="btn" data-act="icon-reset">기본 아이콘으로</button><button class="btn" data-act="close-modal">닫기</button></div>`;
+    return;
+  }
+  if (modal.type === 'cover') {
+    const cur = pageLook(modal.page).cover;
+    box.innerHTML = `<h2>커버 고르기</h2><p class="hint">색을 고르거나 내 사진을 올릴 수 있어요. 사진은 이 브라우저에만 저장돼요.</p>
+      <div class="pick-sec">그라데이션 · 색</div>
+      <div class="swatches">${Object.keys(COVERS).map(k => `<button data-act="cover-set" data-v="${k}" class="${k === cur ? 'on' : ''}" style="background:${COVERS[k]}" aria-label="${k}"></button>`).join('')}</div>
+      <div class="pick-sec">내 사진</div>
+      ${modal.err ? `<div class="err">${esc(modal.err)}</div>` : ''}
+      <div class="row" style="margin-top:6px"><label class="btn">🖼 사진 올리기<input type="file" id="cover-file" accept="image/*" hidden></label></div>
+      <div class="row" style="margin-top:14px"><button class="btn danger" data-act="cover-del">커버 제거</button><button class="btn" data-act="cover-reset">기본 커버로</button><button class="btn" data-act="close-modal">닫기</button></div>`;
+    return;
+  }
   const ex = findExam(modal.e), u = ex && ex.units.find(x => x.id === modal.u);
   if (!u) { modal = null; return renderModal(); }
   if (modal.type === 'kw') {
+    const plan = reviewPlanText(ex, u);
     box.innerHTML = `<h2>${esc(u.name)} 공부 완료!</h2>
+      ${plan ? `<div class="banner info" style="margin:8px 0 12px"><span>🔁 잊기 전에 복습하도록 <b>${plan}</b>에 복습을 잡았어요. (에빙하우스 망각곡선: 다음 날 · 3일 뒤 · 7일 뒤 · 시험 전날)</span></div>` : ''}
       <p class="hint">방금 공부한 단원의 핵심 키워드를 적어 두면, 복습할 때 설명해보기로 확인할 수 있어요. (쉼표로 구분, 최대 ${MAX_KW}개)</p>
       <input type="text" id="kw-input" value="${esc(u.keywords.join(', '))}" placeholder="예: 현재가치, 할인율, 복리">
       <div class="row" style="margin-top:12px"><button class="btn primary" data-act="kw-save">저장</button><button class="btn" data-act="close-modal">건너뛰기</button></div>`;
@@ -633,8 +1026,24 @@ document.addEventListener('click', e => {
   if (!el) { if (e.target.id === 'modal') { modal = null; render(); } return; }
   if (el.disabled) return;
   const a = el.dataset.act, ex = el.dataset.e ? findExam(el.dataset.e) : null;
+  if (['tab', 'page', 'new'].includes(a)) sideOpen = false;
   switch (a) {
     case 'tab': view = el.dataset.v; draft = null; notice = null; break;
+    case 'page': view = 'exam'; pageExam = ex.id; draft = null; notice = null; window.scrollTo(0, 0); break;
+    case 'side-open': sideOpen = true; break;
+    case 'side-close': sideOpen = false; break;
+    case 'icon-open': modal = { type: 'icon', page: pageKey() }; break;
+    case 'cover-open': modal = { type: 'cover', page: pageKey() }; break;
+    case 'icon-set': setLook(modal.page, { icon: el.dataset.v }); modal = null; break;
+    case 'icon-custom': {
+      const v = firstChar(document.getElementById('icon-input').value);
+      if (v) { setLook(modal.page, { icon: v }); modal = null; }
+      break;
+    }
+    case 'icon-reset': setLook(modal.page, { icon: undefined }); modal = null; break;
+    case 'cover-set': setLook(modal.page, { cover: el.dataset.v }); modal = null; break;
+    case 'cover-reset': setLook(modal ? modal.page : pageKey(), { cover: undefined }); modal = null; break;
+    case 'cover-del': setLook(modal ? modal.page : pageKey(), { cover: null }); modal = null; break;
     case 'mode': listMode = el.dataset.v; break;
     case 'close-notice': notice = null; break;
     case 'new': startEdit(null); return;
@@ -656,6 +1065,7 @@ document.addEventListener('click', e => {
       if (!s.done) {
         s.done = true; s.doneDate = today(); rebuildReviews(ex, u);
         if (s.n === 1 || !u.keywords.length) modal = { type: 'kw', e: ex.id, u: u.id };
+        else { const plan = reviewPlanText(ex, u); if (plan) notice = { text: `${u.name}: ${plan}에 복습을 잡았어요. (망각곡선)`, type: 'info' }; }
       } else {
         s.done = false; s.doneDate = null;
         if (s.assigned && diffDays(s.assigned, today()) > 0) planAll(); else rebuildReviews(ex, u);
@@ -680,14 +1090,37 @@ document.addEventListener('click', e => {
       modal.err = ''; modal.result = judge(u.keywords, text); u.lastScore = modal.result.pct; save(); break;
     }
     case 'close-modal': modal = null; break;
+    case 'cal-move': {
+      const v = +el.dataset.v;
+      if (v === 0) { calMonth = today().slice(0, 7); calSel = today(); }
+      else { const [y, m] = calMonth.split('-').map(Number), d = new Date(y, m - 1 + v, 1); calMonth = fmt(d).slice(0, 7); }
+      break;
+    }
+    case 'cal-sel': calSel = el.dataset.day; if (calSel.slice(0, 7) !== calMonth) calMonth = calSel.slice(0, 7); break;
+    case 'ics-open': modal = { type: 'ics', study: true, review: true }; break;
+    case 'ics-go': {
+      const opt = { study: document.getElementById('ics-study').checked, review: document.getElementById('ics-review').checked };
+      const err = downloadICS(opt);
+      if (err) { modal.err = err; modal.study = opt.study; modal.review = opt.review; } else modal = null;
+      break;
+    }
     case 'replan': {                                   // REQ-08
-      const info = planAll(); save();
-      notice = planNotice(info, '남은 공부를 모든 과목에 맞춰 다시 나눴어요.');
+      // 다시 나누기 전후의 배정 날짜를 비교해 몇 개가 옮겨졌는지 알려 준다 (07 D-04)
+      const snap = () => state.exams.flatMap(x => x.units.flatMap(u => u.study.map(st => x.id + u.id + st.n + ':' + st.assigned)));
+      const before = snap(), info = planAll(); save();
+      const after = snap(), moved = after.filter((v, i) => v !== before[i]).length;
+      notice = planNotice(info, moved
+        ? `남은 공부를 다시 나눴어요. 공부 ${moved}개의 날짜가 바뀌었어요.`
+        : '이미 남은 날짜에 맞게 나뉘어 있어서 바뀐 곳이 없어요. (지난 날 못 한 공부는 앱을 열 때 자동으로 다시 나눠요)');
+      notice = { ...notice };                          // 같은 문구라도 새 안내로 보이게
       break;
     }
     case 'del': modal = { type: 'confirm', e: ex.id, title: '시험 삭제', text: `${ex.name} 시험과 계획을 모두 지울까요?` }; break;
     case 'confirm-yes': {
-      state.exams = state.exams.filter(x => x.id !== modal.e); modal = null;
+      state.exams = state.exams.filter(x => x.id !== modal.e);
+      delete ui.pages['exam:' + modal.e]; saveUI();
+      if (view === 'exam' && pageExam === modal.e) view = 'list';
+      modal = null;
       planAll(); save(); notice = { text: '시험을 삭제하고 남은 과목을 다시 나눴어요.', type: 'info' }; break;
     }
   }
@@ -701,7 +1134,23 @@ document.addEventListener('change', e => {
     notice = planNotice(info, `${u.name} 난이도를 ${DIFF_LABEL[u.diff]}(으)로 바꾸고 남은 공부를 다시 나눴어요.`);
     render();
   } else if (el.dataset.f === 'examDate') { draft.examDate = el.value; render(); }
+  else if (el.id === 'cover-file' && el.files[0] && modal && modal.type === 'cover') {   // 커버 사진 올리기
+    const page = modal.page;
+    if (!el.files[0].type.startsWith('image/')) { modal.err = '사진 파일만 올릴 수 있어요.'; return render(); }
+    shrinkImage(el.files[0], url => {
+      if (!url) { modal.err = '사진을 읽지 못했어요. 다른 사진을 골라 주세요.'; return render(); }
+      if (setLookChecked(page, url)) modal = null;
+      render();
+    });
+  }
 });
+function setLookChecked(page, url) {
+  const prev = ui.pages[page] ? { ...ui.pages[page] } : undefined;
+  ui.pages[page] = { ...(prev || {}), cover: url };
+  if (saveUI()) return true;
+  if (prev) ui.pages[page] = prev; else delete ui.pages[page];   // 저장 실패 시 되돌림
+  modal = null; return false;
+}
 document.addEventListener('input', e => {
   const f = e.target.dataset.f;
   if (f && draft) draft[f] = e.target.value;
@@ -709,6 +1158,7 @@ document.addEventListener('input', e => {
 
 /* ---------- 시작 ---------- */
 load();
+loadUI();
 autoRebalance();
 render();
 </script>
