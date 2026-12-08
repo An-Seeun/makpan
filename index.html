@@ -169,7 +169,9 @@
   .day li { display: flex; gap: 8px; align-items: center; padding: 3px 0; flex-wrap: wrap; }
   .day li select { width: auto; min-height: 34px; padding: 2px 8px; font-size: 14px; }
   .none { color: var(--sub); font-size: 14px; }
-  .modal { position: fixed; inset: 0; background: rgba(15,15,15,.4); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+  .modal { position: fixed; inset: 0; background: rgba(15,15,15,.4); display: flex; align-items: flex-end; justify-content: center; z-index: 40; }
+  /* 07 D-06: 왼쪽 메뉴가 보이는 화면에서는 메뉴를 뺀 영역 가운데에 팝업을 둔다 */
+  @media (min-width: 901px) { .modal { left: 248px; } }
   .modal.hidden { display: none; }
   .modal-box { background: #fff; width: 100%; max-width: 640px; border-radius: 12px 12px 0 0; padding: 22px 20px 28px; max-height: 90vh; overflow: auto;
     box-shadow: 0 0 0 1px rgba(15,15,15,.05), 0 8px 24px rgba(15,15,15,.15); }
@@ -238,7 +240,8 @@
 <script>
 /* =========================================================
    막판복습 MVP — 06_design.md 기준 구현
-   요구사항: REQ-01~12, 14~17, 19, 20 (보류: REQ-13, REQ-18) + 개편: REQ-21 월간 캘린더, REQ-22 .ics 내보내기, REQ-23 페이지 꾸미기
+   MVP 요구사항: REQ-01~12, 14~17, 20 (보류: REQ-13, REQ-18)
+   구현했지만 MVP 외 부가 기능(04 변경 ⑦): REQ-19 회독 수 선택(기본값 1회독), REQ-21 월간 캘린더, REQ-22 .ics 내보내기, REQ-23 페이지 꾸미기
    ========================================================= */
 
 const KEY = 'makpan-v1';
@@ -912,13 +915,19 @@ function loadUnits(silent) {
   if (over) { draft.unitsText = names.join('\n'); formError = `단원은 ${MAX_UNITS}개까지 입력할 수 있어요. 앞의 ${MAX_UNITS}개만 불러왔어요.`; }
   else if (!silent) formError = '';
 }
+// 07 D-08: 화면 아래 [계획 만들기]를 눌러도 오류가 보이도록, 오류 안내 위치로 스크롤한다
+function formFail(msg) {
+  formError = msg; render();
+  const e = document.querySelector('#view .err');
+  if (e) e.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
 function savePlan() {
   const t = today(), d = draft;
   d.name = d.name.trim();
-  if (!d.name) { formError = '과목명을 입력해 주세요.'; return render(); }
-  if (!d.examDate || diffDays(t, d.examDate) <= 0) { formError = '시험일은 내일 이후 날짜로 골라 주세요.'; return render(); }
+  if (!d.name) { return formFail('과목명을 입력해 주세요.'); }
+  if (!d.examDate || diffDays(t, d.examDate) <= 0) { return formFail('시험일은 내일 이후 날짜로 골라 주세요.'); }
   loadUnits(true);
-  if (!d.units.length) { formError = '단원을 한 줄에 하나씩 1개 이상 입력해 주세요.'; return render(); }
+  if (!d.units.length) { return formFail('단원을 한 줄에 하나씩 1개 이상 입력해 주세요.'); }
   // 회독 수에 맞게 단원별 공부 항목 맞추기 (REQ-19)
   for (const u of d.units) {
     u.study = u.study.filter(s => s.n <= d.passes || s.done);
@@ -928,7 +937,7 @@ function savePlan() {
   const pd = planDays(d.examDate, t);
   const hasPending = d.units.some(u => u.study.some(s => !s.done));
   if (hasPending && pd.days.every(day => (d.avail[day] !== undefined ? d.avail[day] : 2) === 0)) {
-    formError = '공부할 수 있는 날을 하루 이상 선택해 주세요.'; return render();
+    return formFail('공부할 수 있는 날을 하루 이상 선택해 주세요.');
   }
   let ex = d.id ? findExam(d.id) : null;
   if (!ex) { ex = { id: uid(), reviews: [] }; state.exams.push(ex); }
@@ -949,6 +958,8 @@ function renderModal() {
   const m = document.getElementById('modal'), box = document.getElementById('modal-box');
   if (!modal) { m.classList.add('hidden'); box.innerHTML = ''; return; }
   m.classList.remove('hidden');
+  // 07 D-07: 아래 알림이 팝업 버튼을 덮지 않도록 팝업이 열리면 알림을 숨긴다
+  clearTimeout(toastTimer); document.getElementById('toast').className = '';
   if (modal.type === 'confirm') {
     box.innerHTML = `<h2>${esc(modal.title)}</h2><p>${esc(modal.text)}</p>
       <div class="row"><button class="btn danger" data-act="confirm-yes">삭제</button><button class="btn" data-act="close-modal">취소</button></div>`;
